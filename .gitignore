@@ -1,0 +1,23 @@
+# Sensitive & Internal DJP Data — NEVER commit to GitHub
+Foto/
+*.private.*
+CREDENTIALS*
+PASSWORDS*
+vault-source*
+backup-*.json
+database-supawps-*.json
+.env
+.env.*
+
+# Raw internal reference & PRD documents
+WPS_Meeting_Intelligence_MVP_*.html
+PRD_WPS_Meeting_Intelligence.md
+PRD_Dashboard_SUPAWPS_dan_Meeting_Intelligence_ID.md
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+node_modules/
