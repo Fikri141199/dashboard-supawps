@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Administrator — Dashboard SUPAWPS DJP (Kelola Data & Daftar Pegawai)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-mode="admin"
+  class="tv-canvas min-h-screen md:h-screen md:overflow-hidden flex flex-col text-[#1E293B] antialiased selection:bg-[#FACC15] selection:text-[#152852]">
+
+  <!-- ARCHITECTURAL WIREFRAME LINE-ART BACKDROP (TV DISPLAY THEME) -->
+  <div class="tv-wireframe" aria-hidden="true">
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+      <g fill="none" stroke="#93C5FD" stroke-opacity="0.24" stroke-width="1.2">
+        <!-- Perspective Architectural Tower (Left-Center Behind Header & Cards) -->
+        <polygon points="590,38 710,92 710,560 590,560" />
+        <polygon points="465,98 590,38 590,560 465,560" />
+        <polygon points="525,18 645,18 665,48 505,48" />
+        <line x1="585" y1="0" x2="585" y2="38" />
+        <!-- Vertical Mullions -->
+        <line x1="490" y1="86" x2="490" y2="560" />
+        <line x1="515" y1="74" x2="515" y2="560" />
+        <line x1="540" y1="62" x2="540" y2="560" />
+        <line x1="565" y1="50" x2="565" y2="560" />
+        <line x1="615" y1="50" x2="615" y2="560" />
+        <line x1="640" y1="61" x2="640" y2="560" />
+        <line x1="665" y1="72" x2="665" y2="560" />
+        <line x1="690" y1="83" x2="690" y2="560" />
+        <!-- Horizontal Perspective Floor Lines -->
+        <polyline points="465,140 590,85 710,134" />
+        <polyline points="465,185 590,134 710,178" />
+        <polyline points="465,230 590,183 710,222" />
+        <polyline points="465,275 590,232 710,266" />
+        <polyline points="465,320 590,281 710,310" />
+        <polyline points="465,365 590,330 710,354" />
+        <polyline points="465,410 590,379 710,398" />
+        <polyline points="465,455 590,428 710,442" />
+        <!-- Secondary Left Wing Structure -->
+        <polygon points="345,175 465,125 465,560 345,560" />
+        <line x1="375" y1="163" x2="375" y2="560" />
+        <line x1="405" y1="150" x2="405" y2="560" />
+        <line x1="435" y1="138" x2="435" y2="560" />
+        <line x1="345" y1="220" x2="465" y2="175" />
+        <line x1="345" y1="270" x2="465" y2="228" />
+        <line x1="345" y1="320" x2="465" y2="281" />
+        <!-- Geometric Blueprint & Network Lines (Bottom-Left & Edges) -->
+        <polyline points="0,680 140,610 280,660 440,560 610,640" />
+        <polyline points="0,790 165,710 310,775 520,655" />
+        <polyline points="0,920 190,830 355,910 540,810 690,940 690,1080" />
+        <polyline points="45,1080 190,830 140,610 45,420 0,390" />
+        <polyline points="265,1080 355,910 310,775 280,660" />
+        <!-- Right-Side Technical Perspective Accents -->
+        <polyline points="1460,0 1620,95 1920,40" />
+        <polyline points="1540,0 1680,155 1920,120" />
+        <polyline points="1620,95 1590,340 1790,460 1920,410" />
+        <polyline points="1490,1080 1650,910 1840,965 1920,890" />
+        <polyline points="1650,910 1740,730 1920,680" />
+      </g>
+      <g fill="#BFDBFE" fill-opacity="0.32">
+        <circle cx="590" cy="38" r="3" />
+        <circle cx="140" cy="610" r="3" />
+        <circle cx="190" cy="830" r="3.5" />
+        <circle cx="355" cy="910" r="3" />
+        <circle cx="1620" cy="95" r="3" />
+        <circle cx="1650" cy="910" r="3" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- SEAMLESS TOP TV HEADER BAR (ADMINISTRATOR) -->
+  <header class="relative z-10 shrink-0 text-white px-5 pt-3 pb-1.5">
+    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand & Large TV Date Title -->
+      <div class="flex items-center gap-3.5">
+        <div
+          class="bg-white/95 p-1.5 rounded-xl shadow-md border-2 border-[#FACC15] flex items-center justify-center w-11 h-11 shrink-0">
+          <svg viewBox="0 0 100 100" class="w-7 h-7">
+            <path
+              d="M22 25 C22 15, 32 10, 45 10 L75 10 C85 10, 90 18, 90 30 L90 55 C75 55, 70 45, 70 30 L35 30 C26 30, 22 28, 22 25 Z"
+              fill="#F7C600" />
+            <path
+              d="M78 75 C78 85, 68 90, 55 90 L25 90 C15 90, 10 82, 10 70 L10 45 C25 45, 30 55, 30 70 L65 70 C74 70, 78 72, 78 75 Z"
+              fill="#152852" />
+            <path d="M70 30 L90 30 L90 65 C90 80, 80 90, 65 90 L55 90 C68 90, 70 80, 70 68 Z" fill="#E5A900" />
+            <path d="M30 70 L10 70 L10 35 C10 20, 20 10, 35 10 L45 10 C32 10, 30 20, 30 32 Z" fill="#1E3A7A" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] md:text-xs font-extrabold tracking-[0.14em] uppercase text-sky-100">
+              AGENDA KEGIATAN SUBDIT PENGAWASAN STRATEGIS
+            </span>
+            <span
+              class="bg-[#FACC15] text-[#0C234B] text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
+              🛡️ Administrator
+            </span>
+            <span id="header-subtext" class="tv-glass text-white/95 text-[11px] font-semibold px-3 py-0.5 rounded-full">
+              ● Memuat data...
+            </span>
+          </div>
+          <h1 id="header-date-title"
+            class="text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight drop-shadow-xs">
+            Memuat tanggal...
+          </h1>
+        </div>
+      </div>
+
+      <!-- Navigation Menu, DB Controls & Seamless TV Clock -->
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="index.html" target="_blank" title="Buka Tampilan Publik (View Only)"
+          class="bg-emerald-500 hover:bg-emerald-400 text-[#072218] px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-sm">
+          👁️ Layar Publik ↗
+        </a>
+
+        <button id="btn-open-gsheet-modal" onclick="openGSheetModal()" title="Pengaturan Auto-Sync Google Spreadsheet"
+          class="bg-emerald-400/95 hover:bg-emerald-300 text-[#052E16] px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-sm inline-flex items-center gap-1.5">
+          <i id="gsheet-header-dot" class="w-2 h-2 rounded-full bg-emerald-800 live-dot"></i>
+          <span>📊 Google Sheet Sync</span>
+        </button>
+
+        <button id="btn-open-vault-rotate" onclick="openVaultRotateModal()" title="Ganti Passphrase &amp; Unduh Vault Terenkripsi Baru"
+          class="tv-glass hover:bg-white/15 text-amber-200 px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+          🔑 Passphrase
+        </button>
+
+        <button id="btn-lock-vault" title="Kunci Sesi Terenkripsi Sekarang"
+          class="bg-rose-500/90 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-xs">
+          🔒 Kunci
+        </button>
+
+        <button id="btn-toggle-mascot" title="Tampilkan / Sembunyikan Maskot Lebah Ganteng"
+          class="tv-glass hover:bg-white/15 text-[#FACC15] px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+          🐝 Maskot: ON
+        </button>
+
+        <!-- Database Utility Buttons -->
+        <div class="flex items-center gap-1 tv-glass p-1 rounded-xl">
+          <button id="btn-export-json" title="Unduh Backup Database JSON"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-white/90 hover:bg-white/15 hover:text-[#FACC15] transition">
+            ↓ Export DB
+          </button>
+          <label title="Muat Database JSON"
+            class="cursor-pointer px-2.5 py-1.5 rounded-lg text-xs font-bold text-white/90 hover:bg-white/15 hover:text-[#FACC15] transition">
+            ↑ Import DB
+            <input type="file" id="input-import-json" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-reset-db" title="Kosongkan Data Harian"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-200 hover:bg-rose-500/30 hover:text-white transition">
+            Kosongkan
+          </button>
+        </div>
+
+        <!-- View Switcher (Segmented Pill Bar: Bulan | Minggu | Hari Ini | Daftar Pegawai) -->
+        <nav aria-label="Menu Tampilan" class="tv-glass p-1 rounded-xl flex items-center gap-1">
+          <button data-view="bulan"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Bulan
+          </button>
+          <button data-view="minggu"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Minggu
+          </button>
+          <button data-view="hari"
+            class="nav-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#F7C600] text-[#152852] shadow-sm transition">
+            Hari Ini
+          </button>
+          <button data-view="pegawai"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Daftar Pegawai
+          </button>
+          <button data-view="riwayat"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition inline-flex items-center gap-1.5">
+            <span>Riwayat Rapat</span>
+            <span id="nav-reports-badge" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-mono font-bold">33</span>
+          </button>
+          <button data-view="graph"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Linkage Graph
+          </button>
+        </nav>
+
+        <!-- Seamless TV Live Clock -->
+        <div class="text-right pl-2 min-w-[136px]">
+          <div class="text-[9px] font-bold uppercase tracking-widest text-sky-200/80 leading-none mb-0.5">
+            AUTO SYNC • WIB
+          </div>
+          <div id="live-clock"
+            class="text-2xl font-extrabold tracking-wider text-white leading-none font-mono drop-shadow-xs">
+            00:00:00
+          </div>
+          <div id="live-date-small" class="text-[11px] text-sky-100/90 font-semibold mt-0.5">
+            Memuat tanggal...
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- =========================================================
+       VIEW 1: MAIN 3-COLUMN WALLBOARD (Bulan | Minggu | Hari Ini)
+  ========================================================== -->
+  <main id="wallboard-main"
+    class="relative z-10 flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 grid grid-cols-1 md:grid-cols-12 gap-3.5 md:overflow-hidden">
+
+    <!-- LEFT COLUMN (3 cols): Daftar Hadir Pegawai & Agenda Pimpinan -->
+    <section class="md:col-span-3 flex flex-col gap-3.5 min-h-0 md:overflow-hidden">
+
+      <!-- Card 1: Daftar Hadir Pegawai -->
+      <div class="md:basis-[47%] min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+          <div>
+            <h2 class="text-base font-extrabold text-[#152852] leading-tight">Daftar Hadir Pegawai</h2>
+            <p class="text-xs text-[#64748B] font-medium">Total <span id="total-pegawai"
+                class="font-bold text-[#152852]">0</span> pegawai</p>
+          </div>
+          <button onclick="openAttendanceModal()"
+            class="bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold px-3 py-1.5 rounded-lg transition shadow-xs">
+            ✎ Isi / Edit
+          </button>
+        </div>
+        <div id="attendance-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-2"></div>
+      </div>
+
+      <!-- Card 2: Agenda Pimpinan -->
+      <div class="flex-1 min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-base font-extrabold text-[#152852] leading-tight">Agenda Pimpinan</h2>
+              <span
+                class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                <i class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></i> AUTO
+              </span>
+            </div>
+            <p id="leadership-subtitle" class="text-xs text-[#64748B] font-medium">Status & agenda hari ini</p>
+          </div>
+          <button onclick="openLeadershipModal()"
+            class="bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold px-3 py-1.5 rounded-lg transition shadow-xs">
+            + Tambah
+          </button>
+        </div>
+
+        <div id="leadership-agenda-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-2.5"></div>
+
+        <!-- Pimpinan Profile Footer -->
+        <div
+          class="shrink-0 mt-2.5 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC] p-2.5 rounded-xl gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="pimpinan-avatar-box" class="shrink-0">
+              <div
+                class="w-9 h-9 rounded-full bg-[#152852] text-[#F7C600] font-extrabold text-xs flex items-center justify-center">
+                --</div>
+            </div>
+            <div class="min-w-0">
+              <div id="pimpinan-name" class="text-xs font-extrabold text-[#152852] truncate">Nama Pimpinan</div>
+              <div id="pimpinan-role" class="text-[11px] text-[#64748B] truncate">Jabatan Pimpinan</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span id="pimpinan-status-badge"
+              class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">
+              Belum Diatur
+            </span>
+            <button onclick="openPimpinanProfileModal()" title="Pilih / Edit Profil Pimpinan"
+              class="p-1.5 rounded-lg text-slate-500 hover:text-[#152852] hover:bg-slate-200/70 transition text-xs font-bold">
+              ✎
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- CENTER COLUMN (6 cols): Update Kegiatan (100% Fit, Non-Scrolling) -->
+    <section class="md:col-span-6 min-h-[520px] md:min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-[#152852] leading-tight">Update Kegiatan</h2>
+            <span
+              class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+              <i class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></i> LIVE
+            </span>
+          </div>
+          <p id="center-subtitle" class="text-xs text-[#64748B] font-medium">Jadwal Harian • Sinkron Real-Time</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2 text-xs font-semibold">
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#3B1D9A]"></i> Utama</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#F7C600]"></i> Eksternal</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#1D63DC]"></i> Internal</span>
+          </div>
+          <button onclick="openActivityModal(null, null, 'Update Kegiatan')"
+            class="bg-[#F7C600] hover:bg-[#E5A900] text-[#152852] text-xs font-extrabold px-3 py-1.5 rounded-lg transition shadow-xs">
+            + Tambah Kegiatan
+          </button>
+        </div>
+      </div>
+
+      <div id="schedule-container" class="flex-1 min-h-0 overflow-hidden relative"></div>
+    </section>
+
+    <!-- RIGHT COLUMN (3 cols): Agenda Hari ini (Scrollable) -->
+    <section class="md:col-span-3 min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-base font-extrabold text-[#152852] leading-tight">Agenda Hari ini</h2>
+            <span
+              class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+              <i class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></i> AUTO
+            </span>
+          </div>
+          <p id="today-feed-subtitle" class="text-xs text-[#64748B] font-medium">Urutan otomatis sesuai waktu</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="agenda-count"
+            class="w-6 h-6 rounded-full bg-[#152852] text-[#F7C600] text-xs font-extrabold flex items-center justify-center">
+            0
+          </span>
+          <button onclick="openActivityModal(null, null, 'Agenda Hari Ini')"
+            class="bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold px-3 py-1.5 rounded-lg transition shadow-xs">
+            + Tambah
+          </button>
+        </div>
+      </div>
+
+      <div id="today-feed" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 pb-24 space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: DAFTAR PEGAWAI (COMMAND THEME EMPLOYEE DIRECTORY)
+  ========================================================== -->
+  <main id="pegawai-main"
+    class="relative z-10 hidden flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 flex flex-col gap-3.5 md:overflow-hidden">
+    <input type="file" id="quick-photo-input" accept="image/*" class="hidden" />
+
+    <!-- Command Directory Sub-Header Bar -->
+    <section
+      class="shrink-0 tv-glass text-white rounded-2xl px-5 py-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Segmented Tier Filter Pills -->
+        <div class="inline-flex flex-wrap items-center p-1 rounded-full bg-[#0A1C54]/75 border border-white/20"
+          role="group" aria-label="Filter tingkat jabatan">
+          <button type="button" data-emp-filter="all"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#FACC15] text-[#0C234B] transition">
+            Semua Pegawai
+          </button>
+          <button type="button" data-emp-filter="pimpinan"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white transition">
+            Pimpinan
+          </button>
+          <button type="button" data-emp-filter="kasi"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white transition">
+            Kepala Seksi
+          </button>
+          <button type="button" data-emp-filter="pegawai"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white transition">
+            Pegawai
+          </button>
+        </div>
+
+        <!-- Roster Summary Counter -->
+        <div class="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20">
+          <div id="emp-roster-summary" class="text-xs font-mono font-bold text-[#FACC15] tabular-nums">
+            0 PIMPINAN • 0 KASI • 0 PEGAWAI
+          </div>
+          <div id="emp-filter-status" class="text-[11px] text-white/85 font-medium">
+            Menampilkan 0 dari 0 pegawai
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Add Employee CTA -->
+      <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+        <div
+          class="relative flex items-center w-full sm:w-72 bg-white/10 border border-white/25 rounded-xl focus-within:border-[#FACC15] transition">
+          <span class="pl-3 text-white/80 text-xs pointer-events-none">🔍</span>
+          <input id="emp-search-input" type="search" placeholder="Cari nama, NIP, jabatan, atau seksi..."
+            class="w-full bg-transparent border-0 py-2 pl-2 pr-3 text-xs text-white placeholder:text-white/65 focus:outline-none" />
+        </div>
+        <button id="btn-clear-employees" type="button"
+          class="px-3 py-2 rounded-xl bg-rose-950/75 hover:bg-rose-900 text-rose-100 border border-rose-400/40 text-xs font-bold shrink-0 transition">
+          Kosongkan Pegawai
+        </button>
+        <button id="btn-add-employee" type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#0C234B] font-extrabold text-xs shadow-sm transition shrink-0">
+          <span>＋</span>
+          <span>Tambah Pegawai</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Empty State -->
+    <section id="emp-empty-state" class="hidden max-w-md mx-auto my-auto text-center py-12 px-6 tv-card">
+      <div class="w-14 h-14 mx-auto rounded-full bg-[#EEF2FF] flex items-center justify-center mb-3 text-2xl">
+        👤
+      </div>
+      <h2 id="emp-empty-title" class="text-base font-extrabold text-[#0C234B] mb-1">Pegawai Tidak Ditemukan</h2>
+      <p id="emp-empty-desc" class="text-xs text-[#475569] mb-4">
+        Coba hapus kata kunci pencarian atau tambahkan data pegawai baru.
+      </p>
+      <div class="flex items-center justify-center gap-2">
+        <button id="btn-reset-emp-filter" type="button"
+          class="px-4 py-2 rounded-xl bg-[#0C234B] text-white font-bold text-xs hover:bg-[#163263] transition">
+          Reset Filter
+        </button>
+        <button id="btn-seed-employees" type="button"
+          class="hidden px-4 py-2 rounded-xl bg-[#FACC15] text-[#0C234B] font-extrabold text-xs hover:bg-[#EAB308] transition">
+          Muat Data Resmi SUPAWPS (23 Pegawai)
+        </button>
+      </div>
+    </section>
+
+    <!-- Unified Employee Roster Grid (Scrollable Internally) -->
+    <section id="employee-grid-section" class="flex-1 min-h-0 tv-card p-5 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between mb-4 pb-2.5 border-b border-[#E2E8F0]">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base font-extrabold text-[#0C234B]">Daftar Pegawai</h2>
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] text-[11px] font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] live-dot"></span>
+            LIVE
+          </span>
+          <span class="text-xs text-[#64748B] hidden sm:inline">• Klik kartu untuk detail/edit atau ikon 📷 untuk ganti
+            foto langsung</span>
+        </div>
+        <span id="employees-badge"
+          class="inline-flex items-center justify-center min-w-[28px] h-7 px-2.5 rounded-full bg-[#0C234B] text-[#FACC15] text-xs font-extrabold tabular-nums">
+          0
+        </span>
+      </div>
+
+      <div id="employee-grid"
+        class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 pb-20 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 content-start">
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VIEW 3: RIWAYAT RAPAT & CATAT RESUME (MEETING HISTORY)
+  ========================================================== -->
+  <main id="riwayat-main"
+    class="relative z-10 hidden flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 flex flex-col gap-3.5 md:overflow-hidden">
+    <!-- Top Controls Bar -->
+    <section class="shrink-0 tv-glass text-white rounded-2xl px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+        <div class="relative flex items-center w-full sm:w-80 bg-white/10 border border-white/25 rounded-xl focus-within:border-[#FACC15] transition">
+          <span class="pl-3 text-white/80 text-xs pointer-events-none">🔍</span>
+          <input id="rep-search-input" type="search" placeholder="Cari judul, isu, pelapor, tag, FGD-001..."
+            class="w-full bg-transparent border-0 py-2 pl-2 pr-3 text-xs text-white placeholder:text-white/65 focus:outline-none" />
+        </div>
+
+        <select id="rep-domain-filter"
+          class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-[#FACC15]">
+          <option value="all">Semua Domain</option>
+          <option value="operasional">Operasional &amp; Proses Bisnis</option>
+          <option value="data">Data, Sistem &amp; ILAP/PKS</option>
+          <option value="regulasi">Regulasi &amp; Kebijakan</option>
+          <option value="kapasitas">Kapasitas &amp; SDM</option>
+        </select>
+
+        <select id="rep-status-filter"
+          class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-[#FACC15]">
+          <option value="all">Semua Catatan</option>
+          <option value="linked">Terhubung Agenda</option>
+          <option value="legacy">Arsip Sebelum Agenda</option>
+          <option value="notula-diterima">Notula Resmi</option>
+          <option value="resume-diterima">Resume Pelapor</option>
+          <option value="bahan-diterima">Bahan / Draft</option>
+        </select>
+
+        <span id="rep-summary-chip" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-mono font-bold text-[#FACC15]">
+          33 Catatan • 128 Relasi
+        </span>
+      </div>
+
+      <button type="button" onclick="openReportComposerModal()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#0C234B] font-extrabold text-xs shadow-sm transition shrink-0">
+        <span>📝</span>
+        <span>+ Catat Resume / Laporan Rapat</span>
+      </button>
+    </section>
+
+    <!-- Master-Detail 2-Column Split -->
+    <section class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+      <!-- Left: Report List -->
+      <div class="lg:col-span-5 min-h-0 tv-card p-3.5 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#152852]">Daftar Riwayat &amp; Resume Rapat</h2>
+            <p class="text-[11px] text-[#64748B]">Klik catatan untuk membaca hasil rapat, register sub-isu &amp; relasi</p>
+          </div>
+        </div>
+        <div id="rep-master-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-2"></div>
+      </div>
+
+      <!-- Right: Full Report Inspector -->
+      <div id="rep-detail-pane" class="lg:col-span-7 min-h-0 tv-card p-5 flex flex-col overflow-y-auto custom-scroll"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VIEW 4: KNOWLEDGE LINKAGE GRAPH (ANTARRAPAT & TEMA)
+  ========================================================== -->
+  <main id="graph-main"
+    class="relative z-10 hidden flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 flex flex-col gap-3.5 md:overflow-hidden">
+    <!-- Top Graph Toolbar -->
+    <section class="shrink-0 tv-glass text-white rounded-2xl px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex items-center p-1 rounded-xl bg-[#0A1C54]/80 border border-white/20">
+          <button type="button" id="btn-gmode-reports" data-gmode="reports"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#FACC15] text-[#0C234B] transition">
+            ◇ Antarrapat
+          </button>
+          <button type="button" id="btn-gmode-themes" data-gmode="themes"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            ◎ Rapat ↔ Tema
+          </button>
+        </div>
+
+        <!-- Mode A Controls: Antarrapat -->
+        <div id="graph-reports-controls" class="flex flex-wrap items-center gap-2">
+          <select id="graph-edge-threshold"
+            class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-[#FACC15]">
+            <option value="3">Hubungan Kuat (Strength 3)</option>
+            <option value="2">+ Hubungan Sedang (≥ 2)</option>
+            <option value="1">Semua + Hipotesis (≥ 1)</option>
+          </select>
+          <div class="relative flex items-center w-56 bg-white/10 border border-white/25 rounded-xl focus-within:border-[#FACC15]">
+            <span class="pl-2.5 text-white/75 text-xs">🔍</span>
+            <input id="graph-search-input" type="search" placeholder="Sorot isu, rapat, pelapor..."
+              class="w-full bg-transparent border-0 py-1.5 pl-1.5 pr-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Mode B Controls: Tema -->
+        <div id="graph-themes-controls" class="hidden items-center gap-2">
+          <select id="graph-theme-select"
+            class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-1.5 text-xs font-bold text-[#FACC15] focus:outline-none focus:border-[#FACC15]"></select>
+        </div>
+
+        <button type="button" id="btn-graph-reset"
+          class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition">
+          ↺ Reset Posisi &amp; Zoom
+        </button>
+
+        <span id="graph-stats-chip" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-mono font-bold text-sky-200">
+          33 Node • 61 Relasi Tampil
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="hidden xl:flex items-center gap-2.5 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#0A1C54]/65 border border-white/15">
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#e2bb5f]"></i>Regulasi</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#55c6e0]"></i>Data</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#ab9af1]"></i>Operasional</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#77c6ab]"></i>Kapasitas</span>
+        </div>
+        <button type="button" onclick="openLinkModal()"
+          class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-extrabold transition">
+          🔗 + Tambah Relasi
+        </button>
+        <button type="button" onclick="openThemeModal()"
+          class="px-3.5 py-1.5 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#0C234B] text-xs font-extrabold transition">
+          🏷️ + Kelola Tema
+        </button>
+      </div>
+    </section>
+
+    <!-- Graph SVG Canvas + 4-State Inspector -->
+    <section class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+      <div class="lg:col-span-8 xl:col-span-9 min-h-[420px] lg:min-h-0 tv-card wps-graph-canvas relative overflow-hidden flex flex-col p-0">
+        <svg id="wps-graph-svg" viewBox="0 0 1000 650" aria-label="Knowledge Linkage Graph"
+          class="w-full h-full flex-1 select-none cursor-grab active:cursor-grabbing">
+          <g id="wps-graph-scene"></g>
+        </svg>
+        <div class="pointer-events-none absolute left-3.5 bottom-3 bg-[#091526]/85 border border-sky-400/25 text-sky-100/90 text-[11px] font-medium px-3 py-1.5 rounded-xl backdrop-blur-xs">
+          Scroll: Zoom • Tarik Node: Geser Posisi • Klik Node / Garis: Lihat Bukti &amp; Batasan • <strong class="text-[#FACC15]">Relasi ≠ Arahan Formal</strong>
+        </div>
+      </div>
+
+      <div id="wps-graph-inspector"
+        class="lg:col-span-4 xl:col-span-3 min-h-0 tv-card p-4 flex flex-col overflow-y-auto custom-scroll"></div>
+    </section>
+  </main>
+
+  <!-- FLOATING ANIMATED MASCOT WIDGET (Lebah Ganteng) -->
+  <div id="mascot-widget"
+    class="fixed bottom-3 right-4 z-40 flex items-end gap-2 select-none transition-all duration-300">
+    <div
+      class="mb-12 bg-white border-2 border-[#152852] rounded-2xl rounded-br-none shadow-xl p-3 max-w-[235px] relative transition-all duration-300">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <span
+          class="text-[10px] font-extrabold uppercase tracking-wider text-[#152852] bg-[#F7C600] px-2 py-0.5 rounded-full">
+          Lebah Ganteng
+        </span>
+        <div class="flex items-center gap-1">
+          <button id="prev-quote-btn" title="Pesan Sebelumnya"
+            class="text-[11px] font-bold text-slate-400 hover:text-[#152852] px-1">‹</button>
+          <button id="next-quote-btn" title="Pesan Berikutnya"
+            class="text-[11px] font-bold text-slate-400 hover:text-[#152852] px-1">›</button>
+        </div>
+      </div>
+      <p id="mascot-speech-text"
+        class="text-xs font-extrabold text-[#152852] leading-snug min-h-[32px] flex items-center transition-opacity duration-200">
+        "Halo, ada kegiatan apa hari ini"
+      </p>
+      <div id="mascot-dots" class="flex items-center gap-1 mt-1.5">
+        <span class="h-1.5 w-4 rounded-full bg-[#152852] transition-all"></span>
+        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+      </div>
+      <div
+        class="absolute -bottom-2.5 right-3 w-4 h-4 bg-white border-r-2 border-b-2 border-[#152852] transform rotate-45">
+      </div>
+    </div>
+
+    <div id="mascot-character" title="Klik Lebah Ganteng untuk mengganti pesan"
+      class="cursor-pointer w-[118px] h-[162px] mascot-float drop-shadow-lg hover:scale-105 transition-transform">
+      <svg viewBox="0 0 240 330" class="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id="wingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#BCE8FA" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#87D1F5" stop-opacity="0.72" />
+          </linearGradient>
+          <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#E0F4FF" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#B8E4FA" stop-opacity="0.65" />
+          </linearGradient>
+        </defs>
+        <g class="wing-left" style="transform-origin: 105px 155px;">
+          <path d="M105 150 C65 100, 15 105, 18 135 C20 155, 65 162, 102 162 Z" fill="url(#wingGrad)" stroke="#5BA8D6"
+            stroke-width="2" />
+          <path d="M102 160 C55 155, 10 165, 15 188 C20 205, 68 190, 102 172 Z" fill="url(#wingGrad)" stroke="#5BA8D6"
+            stroke-width="2" />
+          <path d="M90 148 Q55 130 28 132 M85 168 Q48 175 24 182" stroke="#5BA8D6" stroke-width="1.2" fill="none"
+            opacity="0.7" />
+        </g>
+        <g class="wing-right" style="transform-origin: 135px 155px;">
+          <path d="M135 150 C175 110, 228 118, 225 148 C222 170, 172 168, 138 164 Z" fill="url(#wingGrad)"
+            stroke="#5BA8D6" stroke-width="2" />
+          <path d="M138 162 C182 162, 222 175, 215 196 C208 212, 165 192, 136 174 Z" fill="url(#wingGrad)"
+            stroke="#5BA8D6" stroke-width="2" />
+          <path d="M148 150 Q185 138 212 144 M150 170 Q185 180 205 188" stroke="#5BA8D6" stroke-width="1.2" fill="none"
+            opacity="0.7" />
+        </g>
+        <path d="M106 218 L96 276" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" />
+        <path d="M106 218 L96 276" stroke="#FFE600" stroke-width="7" stroke-linecap="round" />
+        <path d="M130 218 L146 274" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" />
+        <path d="M130 218 L146 274" stroke="#FFE600" stroke-width="7" stroke-linecap="round" />
+        <g transform="translate(52, 266)">
+          <rect x="34" y="0" width="18" height="14" rx="5" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M8 28 C8 14, 28 10, 52 12 L55 32 L6 32 Z" fill="#232B7A" stroke="#1E1E1E" stroke-width="2.5"
+            stroke-linejoin="round" />
+          <rect x="4" y="29" width="54" height="8" rx="4" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M22 15 L32 13 M20 20 L31 18" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+        <g transform="translate(132, 264)">
+          <rect x="6" y="0" width="18" height="14" rx="5" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M5 12 C28 10, 52 14, 54 28 L52 32 L5 32 Z" fill="#232B7A" stroke="#1E1E1E" stroke-width="2.5"
+            stroke-linejoin="round" />
+          <rect x="3" y="29" width="54" height="8" rx="4" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M28 13 L38 15 M29 18 L40 20" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+        <g>
+          <path d="M150 210 L162 216 L151 220 Z" fill="#1E1E1E" />
+          <ellipse cx="122" cy="198" rx="28" ry="26" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.8" />
+          <path d="M126 173 C142 178, 148 195, 142 216 C137 220, 131 222, 125 223 C133 206, 133 188, 126 173 Z"
+            fill="#1E1E1E" />
+          <path d="M138 178 C148 186, 150 202, 144 214 C146 202, 145 188, 138 178 Z" fill="#1E1E1E" />
+        </g>
+        <path d="M98 136 C98 130, 140 130, 140 136 L143 175 C128 180, 110 180, 96 175 Z" fill="#FFE600" stroke="#1E1E1E"
+          stroke-width="2.8" stroke-linejoin="round" />
+        <path d="M104 148 Q120 151 134 148" stroke="#1E1E1E" stroke-width="1" stroke-dasharray="2,2" fill="none"
+          opacity="0.5" />
+        <g class="arm-welcome" style="transform-origin: 140px 144px;">
+          <path d="M138 142 Q154 166 174 160" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path d="M138 142 Q154 166 174 160" stroke="#FFE600" stroke-width="7" stroke-linecap="round" fill="none" />
+          <path d="M136 135 L150 144 L143 155 L133 147 Z" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.5" />
+          <path
+            d="M170 154 C176 146, 185 144, 188 148 C190 151, 184 155, 182 156 L198 153 C202 153, 203 158, 198 160 L186 163 L199 164 C202 165, 201 170, 196 170 L184 170 L193 174 C196 176, 193 180, 189 179 L174 174 C168 172, 166 162, 170 154 Z"
+            fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.3" stroke-linejoin="round" />
+        </g>
+        <g class="arm-magnifier" style="transform-origin: 98px 144px;">
+          <rect x="44" y="102" width="8" height="46" rx="3" fill="#64748B" stroke="#1E1E1E" stroke-width="2.5" />
+          <circle cx="48" cy="82" r="24" fill="#94A3B8" stroke="#1E1E1E" stroke-width="2.8" />
+          <circle cx="48" cy="82" r="18" fill="url(#lensGrad)" stroke="#1E1E1E" stroke-width="2" />
+          <path d="M37 73 A13 13 0 0 1 51 69" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <path d="M98 144 Q74 162 56 132" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path d="M98 144 Q74 162 56 132" stroke="#FFE600" stroke-width="7" stroke-linecap="round" fill="none" />
+          <path d="M101 135 L86 144 L93 155 L104 147 Z" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.5" />
+          <rect x="38" y="114" width="20" height="22" rx="8" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.3" />
+          <path d="M38 120 H54 M38 126 H54 M38 131 H52" stroke="#1E1E1E" stroke-width="1.8" />
+          <ellipse cx="56" cy="113" rx="5" ry="7" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.2" />
+        </g>
+        <g class="head-bob" style="transform-origin: 122px 128px;">
+          <path d="M126 68 Q122 42 104 42" stroke="#1E1E1E" stroke-width="5.5" stroke-linecap="round" fill="none" />
+          <path d="M126 68 Q122 42 104 42" stroke="#FFE600" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <circle cx="102" cy="42" r="4.5" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.2" />
+          <path d="M144 72 Q156 44 142 36" stroke="#1E1E1E" stroke-width="5.5" stroke-linecap="round" fill="none" />
+          <path d="M144 72 Q156 44 142 36" stroke="#FFE600" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <circle cx="140" cy="36" r="4.5" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.2" />
+          <ellipse cx="132" cy="96" rx="34" ry="33" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.8" />
+          <path d="M102 108 Q122 116 144 108 C142 122, 110 124, 102 108 Z" fill="#881337" stroke="#1E1E1E"
+            stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M110 116 Q122 112 134 116 C128 121, 116 121, 110 116 Z" fill="#FB7185" />
+          <path d="M142 105 Q146 108 144 112" stroke="#1E1E1E" stroke-width="2" fill="none" stroke-linecap="round" />
+          <ellipse cx="118" cy="80" rx="10" ry="15" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.4" />
+          <ellipse cx="136" cy="81" rx="10" ry="15" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.4" />
+          <ellipse cx="117" cy="82" rx="6.5" ry="10.5" fill="#111827" />
+          <ellipse cx="135" cy="83" rx="6.5" ry="10.5" fill="#111827" />
+          <circle cx="115" cy="77" r="2.6" fill="#FFFFFF" />
+          <circle cx="133" cy="78" r="2.6" fill="#FFFFFF" />
+          <ellipse cx="112" cy="99" rx="23" ry="13" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.6" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ADMINISTRATOR CRUD MODALS
+  ========================================================== -->
+
+  <!-- 0. Modal Profil & CRUD Daftar Pegawai (Nama, NIP, Jabatan, Foto Editable) -->
+  <div id="modal-employee"
+    class="fixed inset-0 bg-[#081938]/65 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border border-[#E2E8F0]">
+      <div class="flex items-start justify-between gap-4 px-6 py-4 bg-[#0C234B] text-white border-b-2 border-[#FACC15]">
+        <div>
+          <h3 id="emp-modal-title" class="text-lg font-extrabold text-white">Profil Pegawai</h3>
+          <p id="emp-modal-subtitle" class="text-xs text-white/75 mt-0.5">Data kepegawaian Subdit Pengawasan Strategis
+          </p>
+        </div>
+        <button type="button" onclick="closeModal('modal-employee')"
+          class="w-8 h-8 rounded-full text-white/80 hover:bg-[#163263] hover:text-white font-bold">✕</button>
+      </div>
+
+      <!-- View Profile Mode -->
+      <div id="emp-modal-view" class="p-6 flex flex-col items-center text-center gap-3">
+        <div class="relative">
+          <img id="emp-detail-photo" src="" alt=""
+            class="w-24 h-24 rounded-full object-cover border-4 border-[#FACC15] shadow-sm bg-[#EEF2FF]" />
+          <button type="button" id="btn-detail-change-photo" title="Unggah / Ganti Foto Profil"
+            class="absolute -bottom-1 -right-1 px-2.5 py-1 rounded-full bg-[#0C234B] hover:bg-[#1E3A7A] text-[#FACC15] border-2 border-white text-[11px] font-extrabold shadow transition">
+            📷 Foto
+          </button>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span id="emp-detail-tier"
+            class="inline-flex items-center px-3 py-0.5 rounded-full bg-[#0C234B] text-[#FACC15] text-[11px] font-extrabold uppercase">Pegawai</span>
+          <h4 id="emp-detail-nama" class="text-xl font-extrabold text-[#0C234B] mt-1">-</h4>
+          <p id="emp-detail-jabatan" class="text-sm text-[#0C234B] font-bold">-</p>
+          <p id="emp-detail-unit" class="text-xs text-[#475569] font-medium">-</p>
+          <span id="emp-detail-nip"
+            class="mt-1.5 inline-flex items-center px-3.5 py-1 rounded-lg bg-[#EEF2FF] text-[#0C234B] font-mono text-xs font-bold tabular-nums">NIP:
+            -</span>
+        </div>
+
+        <div class="w-full flex items-center justify-between gap-3 pt-5 mt-3 border-t border-[#E2E8F0]">
+          <button type="button" id="btn-emp-delete"
+            class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs transition">
+            🗑 Hapus Pegawai
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('modal-employee')"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">
+              Tutup
+            </button>
+            <button type="button" id="btn-emp-edit"
+              class="px-4 py-2 rounded-xl bg-[#0C234B] hover:bg-[#163263] text-[#FACC15] text-xs font-extrabold transition">
+              ✎ Edit Profil
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add / Edit Employee Form Mode -->
+      <form id="form-employee" class="hidden p-6 space-y-4 text-sm">
+        <input type="hidden" id="emp-field-id" />
+
+        <!-- Editable Photo Upload Box -->
+        <div class="flex items-center gap-4 p-3.5 rounded-xl bg-[#F3F5F9] border border-[#E2E8F0]">
+          <img id="emp-form-photo-preview" src="" alt="Preview Foto"
+            class="w-20 h-20 rounded-full object-cover border-4 border-[#FACC15] bg-white shrink-0 shadow-xs" />
+          <div class="space-y-1.5 min-w-0">
+            <div class="text-xs font-extrabold text-[#0C234B]">Foto Profil Pegawai</div>
+            <p class="text-[11px] text-[#64748B]">Unggah foto (JPG/PNG/WebP). Otomatis disesuaikan ke avatar persegi.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <label
+                class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0C234B] hover:bg-[#163263] text-[#FACC15] text-xs font-extrabold transition">
+                <span>📷 Unggah / Ganti Foto</span>
+                <input type="file" id="emp-field-photo-file" accept="image/*" class="hidden" />
+              </label>
+              <button type="button" id="btn-emp-clear-photo"
+                class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-600 transition">
+                Reset Avatar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-[#0C234B] mb-1">Nama Lengkap</label>
+            <input type="text" id="emp-field-nama" required placeholder="Contoh: Nama Lengkap Pegawai"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-[#0C234B]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#0C234B] mb-1">NIP</label>
+            <input type="text" id="emp-field-nip" required placeholder="Contoh: 19XXXXXXXXXXXXXX"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-xs font-bold focus:outline-none focus:border-[#0C234B]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#0C234B] mb-1">Kelompok Jabatan</label>
+            <select id="emp-field-kategori"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-[#0C234B] focus:outline-none focus:border-[#0C234B]">
+              <option value="pimpinan">Pimpinan / Kasubdit</option>
+              <option value="kasi">Kepala Seksi / Ketua Tim</option>
+              <option value="pegawai" selected>Pegawai / Fungsional / Pelaksana</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-[#0C234B] mb-1">Jabatan</label>
+            <input type="text" id="emp-field-jabatan" required placeholder="Contoh: Pemeriksa Pajak Pertama / Pelaksana"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-[#0C234B]" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-[#0C234B] mb-1">Unit Organisasi</label>
+            <input type="text" id="emp-field-unit" list="supawps-unit-list" required
+              placeholder="Pilih atau ketik Unit Organisasi..."
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#0C234B]" />
+            <datalist id="supawps-unit-list">
+              <option value="Subdirektorat Pengawasan Wajib Pajak Strategis"></option>
+              <option value="Seksi Perencanaan Pengawasan Wajib Pajak Strategis"></option>
+              <option value="Seksi Teknis Pengawasan Wajib Pajak Strategis"></option>
+              <option value="Seksi Evaluasi Pengawasan Wajib Pajak Strategis"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+          <button type="button" id="btn-emp-cancel-form"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#0C234B] text-xs font-extrabold">
+            Simpan Pegawai
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1. Modal Form Daftar Hadir Pegawai (Dynamic Dropdowns from Daftar Pegawai) -->
+  <div id="modal-attendance"
+    class="fixed inset-0 bg-[#0F1D3D]/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div
+      class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border-t-4 border-[#F7C600] max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-[#152852]">Atur Daftar Hadir Pegawai</h3>
+          <p class="text-xs text-[#64748B]">Pilih nama pegawai langsung melalui dropdown dari database Daftar Pegawai
+          </p>
+        </div>
+        <button onclick="closeModal('modal-attendance')"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <div
+        class="mb-4 bg-[#152852] text-white rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-4">
+          <span>Total Pegawai: <strong id="att-preview-total"
+              class="text-[#F7C600] text-sm font-extrabold">0</strong></span>
+          <span>Di Ruangan: <strong id="att-preview-ruangan" class="text-emerald-300 font-extrabold">0 di
+              ruangan</strong></span>
+        </div>
+        <button type="button" id="btn-sync-hadir-roster"
+          class="bg-[#F7C600] hover:bg-[#E5A900] text-[#152852] font-extrabold px-2.5 py-1 rounded-lg text-[11px] transition">
+          Hitung dari Daftar Pegawai
+        </button>
+      </div>
+
+      <form id="form-attendance" class="space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Kolom 1: HADIR -->
+          <div class="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#152852] uppercase tracking-wider">👤 Kolom Hadir</span>
+              <span id="att-hadir-pct-preview"
+                class="text-[11px] font-extrabold text-[#1E40AF] bg-white px-2 py-0.5 rounded-full border border-[#BFDBFE]">0%</span>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Jumlah Total Pegawai Hadir</label>
+              <input type="number" id="att-hadir-count" min="0" value="0" required
+                class="att-calc-input w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold text-[#152852] focus:outline-none focus:border-[#152852]" />
+              <p class="text-[11px] text-slate-500 mt-1">Termasuk pegawai yang sedang mengikuti Agenda.</p>
+            </div>
+          </div>
+
+          <!-- Kolom 2: AGENDA (Dynamic Employee Dropdown) -->
+          <div class="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/45 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#1E3A8A] uppercase tracking-wider">📅 Kolom Agenda</span>
+              <span id="att-agenda-pct-preview"
+                class="text-[11px] font-extrabold text-[#1E40AF] bg-white px-2 py-0.5 rounded-full border border-[#BFDBFE]">0%</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold text-[#152852] mb-1">Jumlah Agenda</label>
+                <input type="number" id="att-agenda-count" min="0" value="0" required
+                  class="att-calc-input w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-extrabold text-[#152852] focus:outline-none focus:border-[#152852]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#152852] mb-1">Kode / Seksi</label>
+                <input type="text" id="att-agenda-unit" placeholder="Contoh: 1 EK"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:border-[#152852]" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Pilih Pegawai Agenda (Dropdown)</label>
+              <select id="att-agenda-emp-select"
+                class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852]"></select>
+              <div id="att-agenda-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Kolom 3: DINAS (Dynamic Employee Dropdown) -->
+          <div class="rounded-xl border border-[#DDD6FE] bg-[#F5F3FF]/80 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#3730A3] uppercase tracking-wider">✈️ Kolom Dinas</span>
+              <span id="att-dinas-pct-preview"
+                class="text-[11px] font-extrabold text-[#4338CA] bg-white px-2 py-0.5 rounded-full border border-[#DDD6FE]">0%</span>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#312E81] mb-1">Jumlah Pegawai Dinas</label>
+              <input type="number" id="att-dinas-count" min="0" value="0" required
+                class="att-calc-input w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-extrabold text-[#312E81] focus:outline-none focus:border-[#4338CA]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#312E81] mb-1">Pilih Pegawai Dinas (Dropdown)</label>
+              <select id="att-dinas-emp-select"
+                class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#312E81] focus:outline-none focus:border-[#4338CA]"></select>
+              <div id="att-dinas-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Kolom 4: CUTI (Dynamic Employee Dropdown) -->
+          <div class="rounded-xl border border-[#FDE68A] bg-[#FEFCE8] p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#92400E] uppercase tracking-wider">☀️ Kolom Cuti</span>
+              <span id="att-cuti-pct-preview"
+                class="text-[11px] font-extrabold text-[#B45309] bg-white px-2 py-0.5 rounded-full border border-[#FDE68A]">0%</span>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#78350F] mb-1">Jumlah Pegawai Cuti</label>
+              <input type="number" id="att-cuti-count" min="0" value="0" required
+                class="att-calc-input w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-sm font-extrabold text-[#92400E] focus:outline-none focus:border-[#D97706]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#78350F] mb-1">Pilih Pegawai Cuti (Dropdown)</label>
+              <select id="att-cuti-emp-select"
+                class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#78350F] focus:outline-none focus:border-[#D97706]"></select>
+              <div id="att-cuti-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kategori Tambahan (Dynamic Dropdown) -->
+        <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/70">
+          <div class="text-xs font-extrabold text-[#152852] mb-2">+ Tambah Kategori Lainnya (Opsional: Izin / Sakit /
+            Tugas Belajar)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="att-extra-status" placeholder="Kategori (mis. Sakit)"
+              class="sm:col-span-3 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs" />
+            <select id="att-extra-emp-select"
+              class="sm:col-span-5 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#152852]"></select>
+            <input type="number" id="att-extra-count" min="1" value="1"
+              class="sm:col-span-2 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+            <button type="button" id="btn-add-extra-att"
+              class="sm:col-span-2 bg-[#1E3A7A] hover:bg-[#152852] text-[#F7C600] rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition">
+              + Baris
+            </button>
+          </div>
+          <div id="att-extra-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+          <div id="att-extra-modal-list" class="mt-2 space-y-1"></div>
+        </div>
+
+        <div class="flex justify-between items-center pt-2">
+          <button type="button" id="btn-clear-attendance"
+            class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-extrabold">
+            Reset 0
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-attendance')"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+            <button type="submit"
+              class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold">Simpan
+              Kehadiran</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Modal CRUD Tambah Agenda Pimpinan (Dynamic Pimpinan + New "Peserta" Dropdown Field) -->
+  <div id="modal-leadership"
+    class="fixed inset-0 bg-[#0F1D3D]/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div
+      class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-t-4 border-[#152852] max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="modal-lead-heading" class="text-lg font-extrabold text-[#152852]">Tambah Agenda Pimpinan</h3>
+        <button onclick="closeModal('modal-leadership')"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="form-leadership" class="space-y-3 text-sm">
+        <input type="hidden" id="lead-id" />
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Judul Agenda</label>
+          <input type="text" id="lead-title" required placeholder="Contoh: Rapat Koordinasi Pimpinan"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#152852]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Pimpinan (Dari Daftar Pegawai)</label>
+          <select id="lead-leader-select"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852] focus:outline-none focus:border-[#152852]"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Tanggal</label>
+            <input type="date" id="lead-date" required onclick="if(this.showPicker){try{this.showPicker();}catch(e){}}"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852] cursor-pointer" />
+          </div>
+          <div class="relative">
+            <label class="block text-xs font-bold text-[#152852] mb-1">Jam Mulai (HH:MM:SS)</label>
+            <div class="relative flex items-center">
+              <input type="text" id="lead-start-time" required maxlength="8"
+                pattern="^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$" placeholder="09:00:00" value="09:00:00"
+                autocomplete="off"
+                class="hms-input w-full border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-xs font-mono font-bold tracking-wider text-[#152852] focus:outline-none focus:border-[#152852]" />
+              <button type="button" data-hms-toggle="lead-start-time"
+                class="absolute right-2.5 text-slate-400 hover:text-[#152852] text-xs">🕒</button>
+            </div>
+          </div>
+          <div class="relative">
+            <label class="block text-xs font-bold text-[#152852] mb-1">Jam Selesai (HH:MM:SS)</label>
+            <div class="relative flex items-center">
+              <input type="text" id="lead-end-time" required maxlength="8"
+                pattern="^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$" placeholder="11:00:00" value="11:00:00"
+                autocomplete="off"
+                class="hms-input w-full border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-xs font-mono font-bold tracking-wider text-[#152852] focus:outline-none focus:border-[#152852]" />
+              <button type="button" data-hms-toggle="lead-end-time"
+                class="absolute right-2.5 text-slate-400 hover:text-[#152852] text-xs">🕒</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW FIELD: PESERTA (Selectable Employees from Daftar Pegawai) -->
+        <div class="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="lead-peserta-select" class="block text-xs font-extrabold text-[#152852]">
+              👥 Peserta (Pilih dari Daftar Pegawai)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-lead-peserta-all"
+                class="text-[11px] font-bold text-[#1E3A8A] hover:underline">Pilih Semua</button>
+              <span class="text-slate-300">|</span>
+              <button type="button" id="btn-lead-peserta-clear"
+                class="text-[11px] font-bold text-rose-600 hover:underline">Reset</button>
+            </div>
+          </div>
+          <select id="lead-peserta-select"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852]"></select>
+          <div id="lead-peserta-chips" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Lokasi / Tautan</label>
+            <input type="text" id="lead-location" required placeholder="RR Madya / MS Teams"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Warna Penanda</label>
+            <select id="lead-color" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+              <option value="#152852">DJP Navy</option>
+              <option value="#F7C600">DJP Gold</option>
+              <option value="#1E3A7A">Royal Blue</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-leadership')"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Modal Edit Profil Pimpinan (Dynamic Employee Dropdown) -->
+  <div id="modal-pimpinan-profile"
+    class="fixed inset-0 bg-[#0F1D3D]/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-t-4 border-[#F7C600]">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-extrabold text-[#152852]">Pilih & Status Pimpinan</h3>
+        <button onclick="closeModal('modal-pimpinan-profile')"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="form-pimpinan-profile" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Pilih Pegawai dari Daftar Pegawai</label>
+          <select id="prof-emp-select"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852] bg-[#F8FAFC] focus:outline-none focus:border-[#152852]"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Nama Pimpinan</label>
+          <input type="text" id="prof-name" required placeholder="Contoh: Nama Pimpinan Unit"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Jabatan</label>
+          <input type="text" id="prof-role" required placeholder="Contoh: Kasubdit Pengawasan Strategis"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Status Kehadiran</label>
+          <select id="prof-status" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <option value="Hadir">Hadir</option>
+            <option value="Dinas Luar">Dinas Luar</option>
+            <option value="Rapat">Rapat</option>
+            <option value="Cuti">Cuti</option>
+            <option value="Belum Diatur">Belum Diatur</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-pimpinan-profile')"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold">Simpan
+            Profil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Modal CRUD Agenda Hari Ini & Update Kegiatan -->
+  <div id="modal-activity"
+    class="fixed inset-0 bg-[#0F1D3D]/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-t-4 border-[#152852] max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="modal-act-heading" class="text-lg font-extrabold text-[#152852]">Tambah Agenda Hari Ini</h3>
+        <button onclick="closeModal('modal-activity')"
+          class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="form-activity" class="space-y-3 text-sm">
+        <input type="hidden" id="act-id" />
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Judul Kegiatan / Agenda</label>
+          <input type="text" id="act-title" required placeholder="Contoh: Pembahasan Rencana Implementasi"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#152852]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Nomor ND</label>
+          <input type="text" id="act-nomor-nd" placeholder="Contoh: ND-125/PJ.06/2026"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Lokasi</label>
+          <input type="text" id="act-lokasi" placeholder="Contoh: RR Madya / Zoom / MS Teams"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#152852]" />
+        </div>
+
+        <div class="rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="act-pic-emp-select" class="block text-xs font-extrabold text-[#152852]">
+              PIC
+            </label>
+            <button type="button" id="btn-act-pic-clear"
+              class="text-[11px] font-bold text-rose-600 hover:underline">Reset PIC</button>
+          </div>
+          <select id="act-pic-emp-select"
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852]"></select>
+          <div id="act-pic-chips" class="flex flex-wrap gap-1.5"></div>
+          <input type="text" id="act-pic-text" placeholder="Atau ketik nama PIC / Tim tambahan (opsional)..."
+            class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#152852]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Unit In Charge</label>
+          <input type="text" id="act-uic" list="act-uic-list" placeholder="Pilih atau ketik Unit In Charge..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852]" />
+          <datalist id="act-uic-list">
+            <option value="Subdirektorat Pengawasan Wajib Pajak Strategis"></option>
+            <option value="Seksi Perencanaan Pengawasan Wajib Pajak Strategis"></option>
+            <option value="Seksi Teknis Pengawasan Wajib Pajak Strategis"></option>
+            <option value="Seksi Evaluasi Pengawasan Wajib Pajak Strategis"></option>
+            <option value="Direktorat Pengawasan Perpajakan"></option>
+            <option value="Direktorat Potensi, Kepatuhan, dan Penerimaan (PKP)"></option>
+            <option value="Direktorat Data dan Informasi Perpajakan (DIP)"></option>
+            <option value="Direktorat Teknologi Informasi dan Komunikasi (TIK)"></option>
+            <option value="Direktorat Peraturan Perpajakan I / II"></option>
+          </datalist>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Tanggal</label>
+            <input type="date" id="act-date" required onclick="if(this.showPicker){try{this.showPicker();}catch(e){}}"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852] cursor-pointer" />
+          </div>
+          <div class="relative">
+            <label class="block text-xs font-bold text-[#152852] mb-1">Jam Mulai (HH:MM:SS)</label>
+            <div class="relative flex items-center">
+              <input type="text" id="act-start-time" required maxlength="8"
+                pattern="^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$" placeholder="HH:MM:SS" value="09:00:00"
+                autocomplete="off"
+                class="hms-input w-full border border-slate-300 rounded-xl pl-3 pr-8 py-2 text-xs font-mono font-bold tracking-wider text-[#152852] focus:outline-none focus:border-[#152852]" />
+              <button type="button" data-hms-toggle="act-start-time"
+                class="absolute right-2.5 text-slate-400 hover:text-[#152852] text-xs">🕒</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Durasi (Jam)</label>
+            <input type="number" id="act-duration" min="0.1" max="16" step="0.25" value="2" required
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852] focus:outline-none focus:border-[#152852]" />
+          </div>
+        </div>
+        <div
+          class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+          <span class="text-[#64748B] font-semibold">Rentang Waktu:</span>
+          <span id="act-range-preview" class="font-mono font-extrabold text-[#152852]">09:00:00 - 11:00:00</span>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Kategori Warna</label>
+          <select id="act-theme" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            <option value="navy">DJP Navy (Utama)</option>
+            <option value="gold">DJP Gold (Eksternal)</option>
+            <option value="royal">Royal Blue (Internal)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Catatan / Detail Kegiatan</label>
+          <textarea id="act-details" rows="2" placeholder="Keterangan tambahan atau tautan rapat..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-[#152852]"></textarea>
+        </div>
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-delete-activity"
+              class="hidden px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-extrabold">
+              Hapus Kegiatan
+            </button>
+            <button type="button" id="btn-record-act-resume"
+              class="hidden px-3.5 py-2 rounded-xl bg-amber-100 text-[#152852] hover:bg-[#FACC15] text-xs font-extrabold transition">
+              📝 + Catat Resume Rapat
+            </button>
+          </div>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeModal('modal-activity')"
+              class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+            <button type="submit"
+              class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shared Interactive HH:MM:SS Time Picker Popover -->
+  <div id="hms-popover"
+    class="fixed hidden z-[60] bg-white border-2 border-[#152852] rounded-2xl shadow-2xl p-3 w-[250px] select-none">
+    <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">
+      <span class="text-[11px] font-extrabold text-[#152852] uppercase tracking-wider">Pilih Waktu (HH:MM:SS)</span>
+      <button type="button" id="hms-btn-now"
+        class="text-[11px] font-extrabold text-[#152852] bg-[#F7C600] hover:bg-[#E5A900] px-2 py-0.5 rounded-md transition">
+        Sekarang
+      </button>
+    </div>
+    <div class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-extrabold text-slate-500 mb-1">
+      <div>JAM (HH)</div>
+      <div>MENIT (MM)</div>
+      <div>DETIK (SS)</div>
+    </div>
+    <div class="grid grid-cols-3 gap-1.5 h-40">
+      <div id="hms-col-h" class="overflow-y-auto custom-scroll border border-slate-200 rounded-lg p-1 space-y-0.5">
+      </div>
+      <div id="hms-col-m" class="overflow-y-auto custom-scroll border border-slate-200 rounded-lg p-1 space-y-0.5">
+      </div>
+      <div id="hms-col-s" class="overflow-y-auto custom-scroll border border-slate-200 rounded-lg p-1 space-y-0.5">
+      </div>
+    </div>
+    <div class="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between">
+      <span id="hms-current-preview" class="text-xs font-mono font-extrabold text-[#152852]">09:00:00</span>
+      <button type="button" id="hms-btn-done"
+        class="px-3 py-1 rounded-lg bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold">
+        Pilih
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. Modal Catat / Edit Resume & Laporan Hasil Rapat (Website Summary Composer) -->
+  <div id="modal-report"
+    class="fixed inset-0 bg-[#081938]/70 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border-t-4 border-[#FACC15] max-h-[93vh] flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-start justify-between gap-4 px-6 py-4 bg-[#0C234B] text-white border-b-2 border-[#FACC15]">
+        <div>
+          <h3 id="rep-modal-heading" class="text-lg font-extrabold text-white">📝 Catat Resume / Laporan Hasil Rapat</h3>
+          <p class="text-xs text-sky-100/80 mt-0.5">Simpan ringkasan rapat ke website, perbarui status agenda &amp; tautkan langsung ke Knowledge Linkage Graph</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-report')" class="w-8 h-8 rounded-full text-white/80 hover:bg-white/15 hover:text-white font-bold">✕</button>
+      </div>
+
+      <form id="form-report" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-6 space-y-4 text-sm">
+        <input type="hidden" id="rep-field-id" />
+
+        <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+          <strong>Prinsip Validasi Informasi:</strong> Form ini menyimpan <strong>teks terstruktur &amp; referensi nama berkas/surat</strong> (bukan unggahan PDF biner). Pisahkan fakta rapat dari usulan yang belum disahkan melalui kolom <em>Catatan Epistemik</em>.
+        </div>
+
+        <!-- Section 1: Identitas & Agenda Induk -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#152852]">1. Identitas Rapat &amp; Pelapor</div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Tautkan ke Agenda Website (Opsional)</label>
+            <select id="rep-field-agenda-ref"
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852] focus:outline-none focus:border-[#152852]"></select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-8">
+              <label class="block text-xs font-bold text-[#152852] mb-1">Judul Lengkap Laporan / Rapat *</label>
+              <input type="text" id="rep-field-title" required placeholder="Contoh: Rapat Pembahasan Lanjutan Integrasi Data..."
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:border-[#152852]" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold text-[#152852] mb-1">Label Node Graph (≤ 22 kar) *</label>
+              <input type="text" id="rep-field-short" required maxlength="26" placeholder="Contoh: Integrasi Data"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-extrabold text-[#152852] focus:outline-none focus:border-[#152852]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Domain Strategis *</label>
+              <select id="rep-field-domain"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852]">
+                <option value="operasional">Operasional</option>
+                <option value="data">Data &amp; Sistem</option>
+                <option value="regulasi">Regulasi</option>
+                <option value="kapasitas">Kapasitas SDM</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Status Sumber *</label>
+              <select id="rep-field-status"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852]">
+                <option value="resume-diterima">Resume Diterima</option>
+                <option value="notula-diterima">Notula Resmi</option>
+                <option value="bahan-diterima">Bahan Diterima</option>
+                <option value="draft">Draft Internal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Tanggal Rapat *</label>
+              <div class="flex items-center gap-1">
+                <input type="text" id="rep-field-meeting-date" required placeholder="YYYY-MM-DD / rentang"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-[#152852]" />
+                <input type="date" id="rep-field-date-picker" title="Pilih dari Kalender"
+                  class="w-8 h-8 p-0 border border-slate-300 rounded-lg cursor-pointer shrink-0" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Tanggal Laporan</label>
+              <input type="date" id="rep-field-report-date"
+                class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-[#152852]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Pilih Pelapor (Daftar Pegawai SUPAWPS)</label>
+              <select id="rep-field-reporter-emp"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852]"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Nama Tampilan Pelapor / Tim</label>
+              <input type="text" id="rep-field-reporter-text" placeholder="Nama pegawai atau tim pelapor..."
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-[#152852]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Substansi Hasil Rapat -->
+        <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#152852]">2. Substansi &amp; Ringkasan Hasil Rapat</div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Inti Pembahasan / Executive Summary *</label>
+            <textarea id="rep-field-summary" rows="3" required
+              placeholder="Ringkasan eksekutif rapat (konteks utama, hasil pembahasan, dan status keputusan)..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs leading-relaxed focus:outline-none focus:border-[#152852]"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Poin Tercatat / Temuan (1 baris = 1 poin)</label>
+              <textarea id="rep-field-findings" rows="4" placeholder="Angka/target yang dibahas&#10;Opsi kebijakan atau kesepakatan teknis"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs leading-relaxed focus:outline-none focus:border-[#152852]"></textarea>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Isu Terbuka / Batasan (1 baris = 1 poin)</label>
+              <textarea id="rep-field-issues" rows="4" placeholder="Hal yang belum diputuskan&#10;Risiko teknis / perbedaan angka sumber"
+                class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs leading-relaxed focus:outline-none focus:border-[#152852]"></textarea>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Rencana Tindak Lanjut Tercatat (1 baris = 1 tindak lanjut)</label>
+            <textarea id="rep-field-followup" rows="3" placeholder="Tindak lanjut unit / seksi beserta tenggat bila disebutkan dalam rapat..."
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs leading-relaxed focus:outline-none focus:border-[#152852]"></textarea>
+          </div>
+        </div>
+
+        <!-- Section 3: Bukti Sumber & Kualifikasi Epistemik -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#152852]">3. Referensi Sumber &amp; Catatan Epistemik</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-[#152852] mb-1">Referensi Dokumen / Surat (1 baris = 1)</label>
+              <textarea id="rep-field-sources" rows="2" placeholder="Notula_Rapat.pdf&#10;UND-148/PJ/2026"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
+            </div>
+            <div class="space-y-2">
+              <div>
+                <label class="block text-xs font-bold text-[#152852] mb-1">Kualitas / Jenis Sumber</label>
+                <input type="text" id="rep-field-source-quality" placeholder="Mis: Notula resmi UIC / Infografis internal peserta"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-[#152852] mb-1">Kata Kunci / Tags (pisahkan koma)</label>
+                <input type="text" id="rep-field-tags" placeholder="Coretax, PBB P5L, Minerba, IKU, SP2DK"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs" />
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Catatan Epistemik / Disclaimer Status Keputusan (Opsional)</label>
+            <input type="text" id="rep-field-note" placeholder="Mis: Masih tahap simulasi opsi konsep; belum merupakan keputusan resmi..."
+              class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <!-- Section 4: Koneksi Tema & Linkage Graph -->
+        <div class="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF]/60 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#152852]">4. Koneksi Knowledge Linkage Graph</div>
+            <button type="button" id="btn-add-inline-link-row"
+              class="px-2.5 py-1 rounded-lg bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] text-xs font-extrabold transition">
+              + Tambah Kaitan Rapat Lain
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1.5">Klaster Tema Strategis (Pilih 1 atau lebih untuk mode Rapat ↔ Tema)</label>
+            <div id="rep-theme-checkboxes" class="max-h-28 overflow-y-auto custom-scroll flex flex-wrap gap-1.5 p-2 bg-white rounded-xl border border-slate-200"></div>
+          </div>
+
+          <div id="rep-smart-suggestions" class="hidden text-xs"></div>
+
+          <div id="rep-inline-links-box" class="space-y-2"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modal-report')"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#0C234B] hover:bg-[#163263] text-[#FACC15] text-xs font-extrabold shadow-sm">
+            💾 Simpan Laporan &amp; Sinkronkan Graph
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Modal Tambah / Edit Relasi Antarrapat (Linkage Graph Edge) -->
+  <div id="modal-graph-link"
+    class="fixed inset-0 bg-[#081938]/70 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-t-4 border-[#FACC15] max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="lnk-modal-heading" class="text-lg font-extrabold text-[#152852]">🔗 Tambah Relasi Antarrapat</h3>
+        <button type="button" onclick="closeModal('modal-graph-link')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="form-graph-link" class="space-y-3 text-xs">
+        <input type="hidden" id="lnk-field-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-[#152852] mb-1">Catatan Rapat A *</label>
+            <select id="lnk-field-a" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-[#152852]"></select>
+          </div>
+          <div>
+            <label class="block font-bold text-[#152852] mb-1">Catatan Rapat B *</label>
+            <select id="lnk-field-b" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-[#152852]"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-[#152852] mb-1">Jenis Hubungan *</label>
+            <select id="lnk-field-kind" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-[#152852]">
+              <option value="lanjutan">Lanjutan Langsung (Solid Emas)</option>
+              <option value="irisan" selected>Irisan Substansi (Solid Aqua)</option>
+              <option value="analitis">Sintesis Analitis (Garis Putus)</option>
+              <option value="hipotesis">Hipotesis Eksploratif (Titik-Titik)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-[#152852] mb-1">Kekuatan Bukti *</label>
+            <select id="lnk-field-strength" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold text-[#152852]">
+              <option value="3">3 — Kuat (Eksplisit)</option>
+              <option value="2" selected>2 — Sedang (Tematik/Metodologis)</option>
+              <option value="1">1 — Lemah / Hipotesis Awal</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-[#152852] mb-1">Judul Singkat Relasi *</label>
+          <input type="text" id="lnk-field-label" required placeholder="Contoh: Keselarasan elemen data MBLB &amp; SPOP Minerba"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-[#152852] mb-1">Dasar Hubungan (Mengapa Terkait) *</label>
+          <textarea id="lnk-field-why" rows="2" required placeholder="Uraikan bukti keterkaitan substansi dari kedua catatan rapat..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-[#152852] mb-1">Nilai Guna Operasional (Manfaat Sintesis)</label>
+          <textarea id="lnk-field-value" rows="2" placeholder="Apa manfaat praktis membaca kedua rapat ini secara bersamaan bagi pengawasan?"
+            class="w-full border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-[#152852] mb-1">Batasan Interpretasi (Guardrail Epistemik) *</label>
+          <textarea id="lnk-field-caution" rows="2" required
+            class="w-full border border-slate-300 rounded-xl px-3 py-2">Jenis hubungan didasarkan pada pembacaan sumber dan sintesis; tidak otomatis membuktikan kelanjutan mandat resmi.</textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-graph-link')" class="px-4 py-2 rounded-xl border border-slate-300 font-bold text-slate-600">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] font-extrabold">Simpan Relasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Modal Kelola Tema Strategis (Rapat <-> Tema) -->
+  <div id="modal-graph-theme"
+    class="fixed inset-0 bg-[#081938]/70 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-t-4 border-[#FACC15] max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex justify-between items-center mb-4">
+        <h3 id="thm-modal-heading" class="text-lg font-extrabold text-[#152852]">🏷️ Kelola Tema Strategis</h3>
+        <button type="button" onclick="closeModal('modal-graph-theme')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form id="form-graph-theme" class="space-y-3 text-xs">
+        <input type="hidden" id="thm-field-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-[#152852] mb-1">Judul Tema *</label>
+            <input type="text" id="thm-field-title" required placeholder="Contoh: Pengawasan Sektor Ekonomi Digital"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold text-[#152852] mb-1">Label Pusat (≤ 16 kar) *</label>
+            <input type="text" id="thm-field-short" required maxlength="18" placeholder="Ekonomi Digital"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-extrabold text-[#152852]" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-[#152852] mb-1">Deskripsi &amp; Ruang Lingkup Tema *</label>
+          <textarea id="thm-field-desc" rows="2" required placeholder="Ringkasan cakupan isu lintas forum dalam tema ini..."
+            class="w-full border border-slate-300 rounded-xl px-3 py-2"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-[#152852] mb-1">Anggota Catatan Rapat dalam Tema Ini</label>
+          <div id="thm-members-checkboxes" class="max-h-48 overflow-y-auto custom-scroll border border-slate-200 rounded-xl p-2.5 space-y-1.5 bg-slate-50"></div>
+        </div>
+        <div class="flex justify-between items-center pt-2">
+          <button type="button" id="btn-delete-theme" class="hidden px-3.5 py-2 rounded-xl bg-rose-100 text-rose-700 font-extrabold">🗑 Hapus Tema</button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeModal('modal-graph-theme')" class="px-4 py-2 rounded-xl border border-slate-300 font-bold text-slate-600">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] font-extrabold">Simpan Tema</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Modal Otomatisasi & Sinkronisasi Google Spreadsheet (3 Tab) -->
+  <div id="modal-gsheet"
+    class="fixed inset-0 bg-[#081938]/70 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border-t-4 border-emerald-500 max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-start justify-between gap-4 px-6 py-4 bg-[#0C234B] text-white border-b-2 border-[#FACC15]">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">📊 Otomatisasi Google Spreadsheet (Live Sync)</h3>
+          <p class="text-xs text-sky-100/80 mt-0.5">Sinkronkan Agenda Hari Ini, Agenda Pimpinan &amp; Daftar Hadir Pegawai secara otomatis</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-gsheet')"
+          class="w-8 h-8 rounded-full text-white/80 hover:bg-white/15 hover:text-white font-bold">✕</button>
+      </div>
+
+      <form id="form-gsheet" class="p-6 space-y-4 text-sm">
+        <!-- Quick Open & Shareable Template Card -->
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold text-emerald-950 uppercase tracking-wider">Template Google Sheet SUPAWPS Aktif</div>
+            <p class="text-xs text-emerald-900 leading-relaxed">
+              Agar semua anggota tim bisa mengedit &amp; website menarik pembaruan otomatis, klik <strong>Bagikan (Share)</strong> di kanan atas Google Sheet → pilih <strong>Siapa saja yang memiliki link → Editor</strong>.
+            </p>
+          </div>
+          <div class="flex flex-wrap sm:flex-col gap-2 shrink-0">
+            <a id="gsheet-open-link" href="#" target="_blank" rel="noopener"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition">
+              <span>↗ Buka &amp; Edit Google Sheet</span>
+            </a>
+            <button type="button" id="btn-copy-gsheet-url"
+              class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-xs font-bold transition">
+              📋 Salin Link Spreadsheet
+            </button>
+          </div>
+        </div>
+
+        <!-- Spreadsheet URL / ID -->
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">URL atau ID Google Spreadsheet</label>
+          <input type="text" id="gsheet-url-input" required
+            placeholder="https://docs.google.com/spreadsheets/d/<SPREADSHEET_ID>/edit"
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-semibold text-[#152852] focus:outline-none focus:border-[#152852]" />
+        </div>
+
+        <!-- 3-Tab Selection & Custom Tab Names -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+          <div class="text-xs font-extrabold text-[#152852] uppercase tracking-wider">Tab yang Disinkronkan Otomatis</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="gsheet-chk-activities" checked class="mt-0.5 rounded text-[#152852]" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#152852]">Agenda Hari Ini</div>
+                <div class="text-[11px] text-slate-500">Judul, ND, Lokasi, PIC, UIC, Jam</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="gsheet-chk-leadership" checked class="mt-0.5 rounded text-[#152852]" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#152852]">Agenda Pimpinan</div>
+                <div class="text-[11px] text-slate-500">Pimpinan, Peserta, Jam, Lokasi</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="gsheet-chk-attendance" checked class="mt-0.5 rounded text-[#152852]" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#152852]">Daftar Hadir Pegawai</div>
+                <div class="text-[11px] text-slate-500">23 Pegawai (Hadir/Agenda/Dinas/Cuti)</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Auto-Sync Toggle & Interval -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Mode Sinkronisasi Otomatis</label>
+            <select id="gsheet-autosync-select"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852]">
+              <option value="on">Aktif (Auto-Sync Berjalan di Admin &amp; Layar TV)</option>
+              <option value="off">Manual Saja (Hanya Saat Klik Tombol Sync)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-[#152852] mb-1">Interval Pembaruan Otomatis</label>
+            <select id="gsheet-interval-select"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-[#152852]">
+              <option value="30">Setiap 30 Detik</option>
+              <option value="60" selected>Setiap 1 Menit (Rekomendasi)</option>
+              <option value="180">Setiap 3 Menit</option>
+              <option value="300">Setiap 5 Menit</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Optional Apps Script Web App URL (For Private Sheet Mode) -->
+        <details class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
+          <summary class="font-bold text-[#152852] cursor-pointer select-none">
+            ⚙️ Opsi Lanjutan: Google Apps Script Web App URL (Jika Sheet Tidak Dibuka via Link Publik)
+          </summary>
+          <div class="mt-2.5 space-y-2">
+            <input type="url" id="gsheet-apps-script-input" placeholder="https://script.google.com/macros/s/.../exec (Opsional)"
+              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs" />
+            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Kosongkan jika menggunakan mode standar Bagikan Link Google Sheet.</span>
+              <button type="button" id="btn-copy-apps-script"
+                class="text-[#1E3A8A] font-extrabold hover:underline shrink-0">📋 Salin Kode Apps Script</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Live Sync Status Box -->
+        <div id="gsheet-status-banner" class="rounded-xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div id="gsheet-status-text" class="font-bold text-[#152852]">Status: Tersinkron dengan Template Google Sheet SUPAWPS</div>
+            <div id="gsheet-last-sync-text" class="text-[11px] text-slate-500 font-mono mt-0.5">Terakhir sinkron: -</div>
+          </div>
+          <button type="button" id="btn-gsheet-sync-now"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shrink-0">
+            🔄 Sync Sekarang
+          </button>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modal-gsheet')"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-50">Tutup</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#F7C600] text-xs font-extrabold">Simpan &amp; Terapkan Auto-Sync</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. Modal Rotasi Passphrase Vault Terenkripsi (AES-256-GCM) -->
+  <div id="modal-vault-rotate"
+    class="fixed inset-0 bg-[#081938]/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border-t-4 border-[#FACC15] overflow-hidden">
+      <div class="flex items-start justify-between gap-4 px-6 py-4 bg-[#0C234B] text-white border-b-2 border-[#FACC15]">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">🔑 Ganti Passphrase &amp; Ekspor Vault Baru</h3>
+          <p class="text-xs text-sky-100/80 mt-0.5">Enkripsi ulang data terkini ke berkas <code>vault-data.js</code> baru (AES-256-GCM)</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-vault-rotate')"
+          class="w-8 h-8 rounded-full text-white/80 hover:bg-white/15 hover:text-white font-bold">✕</button>
+      </div>
+      <form id="form-vault-rotate" class="p-6 space-y-3.5 text-sm">
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950 leading-relaxed">
+          Fitur ini mengenkripsi seluruh data terkini (Daftar Pegawai, Riwayat Rapat, Relasi Graph, dan URL Google Sheet) dengan <strong>PBKDF2-SHA256 (250.000 iterasi) + AES-256-GCM</strong> lalu mengunduh berkas <code>vault-data.js</code> baru untuk menggantikan berkas di repositori GitHub Anda.
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Viewer Passphrase Baru (Layar Publik / TV) *</label>
+          <input type="text" id="rotate-viewer-pass" required minlength="8" placeholder="Minimal 8 karakter..."
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 font-mono text-xs font-bold text-[#152852]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-[#152852] mb-1">Admin Passphrase Baru (Halaman Administrator) *</label>
+          <input type="text" id="rotate-admin-pass" required minlength="10" placeholder="Minimal 10 karakter..."
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 font-mono text-xs font-bold text-[#152852]" />
+        </div>
+        <div id="rotate-vault-msg" class="hidden rounded-xl px-3 py-2 text-xs font-bold"></div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modal-vault-rotate')"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Batal</button>
+          <button type="submit" id="btn-submit-vault-rotate"
+            class="px-5 py-2 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] text-xs font-extrabold">🔐 Enkripsi &amp; Unduh vault-data.js</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FULL-SCREEN AES-256-GCM PASSPHRASE LOCK OVERLAY (ADMIN)
+  ========================================================== -->
+  <div id="vault-lock-overlay"
+    class="fixed inset-0 z-[100] tv-canvas flex items-center justify-center p-4 select-none">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border-[3px] border-[#FACC15] overflow-hidden">
+      <div class="bg-[#0C234B] px-6 py-5 text-white border-b-2 border-[#FACC15] flex items-center gap-3.5">
+        <div class="bg-white p-2 rounded-xl border-2 border-[#FACC15] shrink-0">
+          <svg viewBox="0 0 100 100" class="w-7 h-7">
+            <path d="M22 25 C22 15, 32 10, 45 10 L75 10 C85 10, 90 18, 90 30 L90 55 C75 55, 70 45, 70 30 L35 30 C26 30, 22 28, 22 25 Z" fill="#F7C600" />
+            <path d="M78 75 C78 85, 68 90, 55 90 L25 90 C15 90, 10 82, 10 70 L10 45 C25 45, 30 55, 30 70 L65 70 C74 70, 78 72, 78 75 Z" fill="#152852" />
+            <path d="M70 30 L90 30 L90 65 C90 80, 80 90, 65 90 L55 90 C68 90, 70 80, 70 68 Z" fill="#E5A900" />
+            <path d="M30 70 L10 70 L10 35 C10 20, 20 10, 35 10 L45 10 C32 10, 30 20, 30 32 Z" fill="#1E3A7A" />
+          </svg>
+        </div>
+        <div>
+          <span class="inline-block bg-[#FACC15] text-[#0C234B] text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+            🛡️ Administrator Vault
+          </span>
+          <h2 class="text-lg font-extrabold text-white mt-0.5 leading-tight">Autentikasi Data Terenkripsi</h2>
+          <p class="text-[11px] text-sky-200/90">AES-256-GCM • PBKDF2-SHA256 (Zero-Plaintext)</p>
+        </div>
+      </div>
+
+      <form id="form-vault-unlock" class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Masukkan <strong>Admin Passphrase</strong> untuk mendekripsi data pegawai, riwayat rapat, serta koneksi Google Spreadsheet di memori peramban.
+        </p>
+
+        <div>
+          <label for="vault-passphrase-input" class="block text-xs font-extrabold text-[#152852] mb-1.5">Admin Passphrase</label>
+          <div class="relative flex items-center">
+            <input type="password" id="vault-passphrase-input" required autocomplete="current-password"
+              placeholder="Masukkan Admin Passphrase..."
+              class="w-full rounded-xl border-2 border-slate-300 focus:border-[#152852] pl-3.5 pr-16 py-2.5 text-sm font-mono font-bold text-[#152852] focus:outline-none" />
+            <button type="button" id="btn-toggle-vault-pw"
+              class="absolute right-2.5 px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-500 hover:text-[#152852] hover:bg-slate-100">
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs text-slate-700 font-semibold cursor-pointer">
+          <input type="checkbox" id="vault-remember-device" class="rounded text-[#152852]" />
+          <span>Ingat perangkat kerja tepercaya ini</span>
+        </label>
+
+        <div id="vault-error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
+
+        <button type="submit" id="btn-unlock-vault"
+          class="w-full py-2.5 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] text-sm font-extrabold shadow-md transition">
+          🔓 Buka Halaman Administrator
+        </button>
+
+        <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Hanya ingin melihat Wallboard?</span>
+          <a href="index.html" class="font-extrabold text-[#152852] hover:underline">Buka Layar Publik (Viewer) →</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="vault-data.js"></script>
+  <script src="meeting-seed.js"></script>
+  <script src="database.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
