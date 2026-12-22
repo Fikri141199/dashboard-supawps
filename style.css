@@ -1,0 +1,176 @@
+:root {
+  --djp-navy: #152852;
+  --djp-royal: #183FA8;
+  --djp-royal-bright: #2356DF;
+  --djp-royal-deep: #102A78;
+  --djp-gold: #FACC15;
+  --djp-amber: #E5A900;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Full-screen Royal Blue DJP Wallboard TV Backdrop */
+.tv-canvas {
+  background-color: #163B9E;
+  background-image:
+    radial-gradient(circle at 16% 14%, rgba(59, 118, 246, 0.52) 0%, rgba(24, 63, 168, 0) 48%),
+    radial-gradient(circle at 86% 84%, rgba(30, 64, 175, 0.55) 0%, rgba(15, 38, 110, 0) 55%),
+    linear-gradient(135deg, #1B47BA 0%, #163A9C 52%, #102B7A 100%);
+  position: relative;
+}
+
+/* Architectural Line-Art Wireframe Overlay (Matches Wall-Mounted TV Display) */
+.tv-wireframe {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Signature White Floating TV Cards with Luminous Gold Border */
+.tv-card {
+  background: rgba(255, 255, 255, 0.985);
+  border: 2.5px solid #FACC15;
+  border-radius: 1.15rem;
+  box-shadow:
+    0 14px 32px -8px rgba(7, 18, 60, 0.5),
+    0 2px 8px -2px rgba(7, 18, 60, 0.28);
+}
+
+/* Translucent Royal-Blue Glass Controls in Seamless TV Header */
+.tv-glass {
+  background: rgba(10, 28, 84, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@media (min-width: 768px) {
+  html, body {
+    height: 100vh;
+    overflow: hidden;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Custom subtle scrollbars for wall-mounted TV display */
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Timeline Grid Helper */
+.timeline-grid {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+}
+
+/* Live pulsing indicator dot */
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.25); }
+}
+
+.live-dot {
+  animation: livePulse 1.4s ease-in-out infinite;
+}
+
+/* Mascot Keyframe Animations */
+@keyframes mascotHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes wingFlapLeft {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(-11deg) scaleX(0.92); }
+}
+
+@keyframes wingFlapRight {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  50% { transform: rotate(11deg) scaleX(0.92); }
+}
+
+@keyframes magnifierInspect {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-6deg); }
+}
+
+@keyframes welcomeWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(7deg); }
+}
+
+@keyframes headNod {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+.mascot-float {
+  animation: mascotHover 3.2s ease-in-out infinite;
+}
+
+.wing-left {
+  animation: wingFlapLeft 0.35s ease-in-out infinite;
+}
+
+.wing-right {
+  animation: wingFlapRight 0.35s ease-in-out infinite;
+}
+
+.arm-magnifier {
+  animation: magnifierInspect 3.6s ease-in-out infinite;
+}
+
+.arm-welcome {
+  animation: welcomeWave 2.8s ease-in-out infinite;
+}
+
+.head-bob {
+  animation: headNod 4s ease-in-out infinite;
+}
+
+/* Knowledge Linkage Graph Canvas & Node Typography */
+.wps-graph-canvas {
+  background: radial-gradient(ellipse at 48% 46%, #173254 0%, #0A1729 74%);
+}
+
+.wps-node-hit {
+  cursor: pointer;
+}
+
+.wps-node-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  font-size: 12px;
+  fill: #F8FAFC;
+  pointer-events: none;
+}
+
+.wps-node-label {
+  font-weight: 700;
+  font-size: 10.5px;
+  fill: #E2E8F0;
+  paint-order: stroke;
+  stroke: #091526;
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
