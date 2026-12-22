@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Dashboard SUPAWPS — DJP (Tampilan Publik / Wallboard TV)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-mode="viewer"
+  class="tv-canvas min-h-screen md:h-screen md:overflow-hidden flex flex-col text-[#1E293B] antialiased selection:bg-[#FACC15] selection:text-[#152852]">
+
+  <!-- ARCHITECTURAL WIREFRAME LINE-ART BACKDROP (TV DISPLAY THEME) -->
+  <div class="tv-wireframe" aria-hidden="true">
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+      <g fill="none" stroke="#93C5FD" stroke-opacity="0.24" stroke-width="1.2">
+        <!-- Perspective Architectural Tower (Left-Center Behind Header & Cards) -->
+        <polygon points="590,38 710,92 710,560 590,560" />
+        <polygon points="465,98 590,38 590,560 465,560" />
+        <polygon points="525,18 645,18 665,48 505,48" />
+        <line x1="585" y1="0" x2="585" y2="38" />
+        <!-- Vertical Mullions -->
+        <line x1="490" y1="86" x2="490" y2="560" />
+        <line x1="515" y1="74" x2="515" y2="560" />
+        <line x1="540" y1="62" x2="540" y2="560" />
+        <line x1="565" y1="50" x2="565" y2="560" />
+        <line x1="615" y1="50" x2="615" y2="560" />
+        <line x1="640" y1="61" x2="640" y2="560" />
+        <line x1="665" y1="72" x2="665" y2="560" />
+        <line x1="690" y1="83" x2="690" y2="560" />
+        <!-- Horizontal Perspective Floor Lines -->
+        <polyline points="465,140 590,85 710,134" />
+        <polyline points="465,185 590,134 710,178" />
+        <polyline points="465,230 590,183 710,222" />
+        <polyline points="465,275 590,232 710,266" />
+        <polyline points="465,320 590,281 710,310" />
+        <polyline points="465,365 590,330 710,354" />
+        <polyline points="465,410 590,379 710,398" />
+        <polyline points="465,455 590,428 710,442" />
+        <!-- Secondary Left Wing Structure -->
+        <polygon points="345,175 465,125 465,560 345,560" />
+        <line x1="375" y1="163" x2="375" y2="560" />
+        <line x1="405" y1="150" x2="405" y2="560" />
+        <line x1="435" y1="138" x2="435" y2="560" />
+        <line x1="345" y1="220" x2="465" y2="175" />
+        <line x1="345" y1="270" x2="465" y2="228" />
+        <line x1="345" y1="320" x2="465" y2="281" />
+        <!-- Geometric Blueprint & Network Lines (Bottom-Left & Edges) -->
+        <polyline points="0,680 140,610 280,660 440,560 610,640" />
+        <polyline points="0,790 165,710 310,775 520,655" />
+        <polyline points="0,920 190,830 355,910 540,810 690,940 690,1080" />
+        <polyline points="45,1080 190,830 140,610 45,420 0,390" />
+        <polyline points="265,1080 355,910 310,775 280,660" />
+        <!-- Right-Side Technical Perspective Accents -->
+        <polyline points="1460,0 1620,95 1920,40" />
+        <polyline points="1540,0 1680,155 1920,120" />
+        <polyline points="1620,95 1590,340 1790,460 1920,410" />
+        <polyline points="1490,1080 1650,910 1840,965 1920,890" />
+        <polyline points="1650,910 1740,730 1920,680" />
+      </g>
+      <!-- Subtle Blueprint Nodes -->
+      <g fill="#BFDBFE" fill-opacity="0.32">
+        <circle cx="590" cy="38" r="3" />
+        <circle cx="140" cy="610" r="3" />
+        <circle cx="190" cy="830" r="3.5" />
+        <circle cx="355" cy="910" r="3" />
+        <circle cx="1620" cy="95" r="3" />
+        <circle cx="1650" cy="910" r="3" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- SEAMLESS TOP TV HEADER BAR (PUBLIC READ-ONLY VIEWER) -->
+  <header class="relative z-10 shrink-0 text-white px-5 pt-3 pb-1.5">
+    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Brand & Large TV Date Title -->
+      <div class="flex items-center gap-3.5">
+        <div
+          class="bg-white/95 p-1.5 rounded-xl shadow-md border-2 border-[#FACC15] flex items-center justify-center w-11 h-11 shrink-0">
+          <svg viewBox="0 0 100 100" class="w-7 h-7">
+            <path
+              d="M22 25 C22 15, 32 10, 45 10 L75 10 C85 10, 90 18, 90 30 L90 55 C75 55, 70 45, 70 30 L35 30 C26 30, 22 28, 22 25 Z"
+              fill="#F7C600" />
+            <path
+              d="M78 75 C78 85, 68 90, 55 90 L25 90 C15 90, 10 82, 10 70 L10 45 C25 45, 30 55, 30 70 L65 70 C74 70, 78 72, 78 75 Z"
+              fill="#152852" />
+            <path d="M70 30 L90 30 L90 65 C90 80, 80 90, 65 90 L55 90 C68 90, 70 80, 70 68 Z" fill="#E5A900" />
+            <path d="M30 70 L10 70 L10 35 C10 20, 20 10, 35 10 L45 10 C32 10, 30 20, 30 32 Z" fill="#1E3A7A" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="text-[11px] md:text-xs font-extrabold tracking-[0.14em] uppercase text-sky-100">
+              AGENDA KEGIATAN SUBDIT PENGAWASAN STRATEGIS
+            </span>
+            <span id="header-subtext"
+              class="tv-glass text-emerald-300 text-[11px] font-semibold px-3 py-0.5 rounded-full">
+              ● Tampilan Publik (Live Sync)
+            </span>
+          </div>
+          <h1 id="header-date-title"
+            class="text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight drop-shadow-xs">
+            Memuat tanggal...
+          </h1>
+        </div>
+      </div>
+
+      <!-- View Switcher & Seamless TV Clock -->
+      <div class="flex flex-wrap items-center gap-3">
+        <a id="viewer-gsheet-link" href="#" target="_blank" rel="noopener" title="Buka Google Spreadsheet Sumber Data"
+          class="tv-glass hover:bg-white/15 text-emerald-300 px-3 py-1.5 rounded-xl text-xs font-extrabold transition inline-flex items-center gap-1.5">
+          <i class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></i>
+          <span>📊 Google Sheet</span>
+        </a>
+
+        <button id="btn-lock-vault" title="Kunci Layar Terenkripsi"
+          class="bg-rose-500/90 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold transition shadow-xs">
+          🔒 Kunci
+        </button>
+
+        <button id="btn-toggle-mascot" title="Tampilkan / Sembunyikan Maskot Lebah Ganteng"
+          class="tv-glass hover:bg-white/15 text-[#FACC15] px-3 py-1.5 rounded-xl text-xs font-extrabold transition">
+          🐝 Maskot: ON
+        </button>
+
+        <!-- View Switcher (Segmented Pill Bar: Bulan | Minggu | Hari Ini | Daftar Pegawai) -->
+        <nav aria-label="Menu Tampilan" class="tv-glass p-1 rounded-xl flex items-center gap-1">
+          <button data-view="bulan"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Bulan
+          </button>
+          <button data-view="minggu"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Minggu
+          </button>
+          <button data-view="hari"
+            class="nav-btn active px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#F7C600] text-[#152852] shadow-sm transition">
+            Hari Ini
+          </button>
+          <button data-view="pegawai"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Daftar Pegawai
+          </button>
+          <button data-view="riwayat"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition inline-flex items-center gap-1.5">
+            <span>Riwayat Rapat</span>
+            <span id="nav-reports-badge" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-mono font-bold">33</span>
+          </button>
+          <button data-view="graph"
+            class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            Linkage Graph
+          </button>
+        </nav>
+
+        <!-- Seamless TV Live Clock -->
+        <div class="text-right pl-2 min-w-[136px]">
+          <div class="text-[9px] font-bold uppercase tracking-widest text-sky-200/80 leading-none mb-0.5">
+            AUTO SYNC • WIB
+          </div>
+          <div id="live-clock"
+            class="text-2xl font-extrabold tracking-wider text-white leading-none font-mono drop-shadow-xs">
+            00:00:00
+          </div>
+          <div id="live-date-small" class="text-[11px] text-sky-100/90 font-semibold mt-0.5">
+            Memuat tanggal...
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- =========================================================
+       VIEW 1: MAIN 3-COLUMN WALLBOARD (READ-ONLY)
+  ========================================================== -->
+  <main id="wallboard-main"
+    class="relative z-10 flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 grid grid-cols-1 md:grid-cols-12 gap-3.5 md:overflow-hidden">
+
+    <!-- LEFT COLUMN -->
+    <section class="md:col-span-3 flex flex-col gap-3.5 min-h-0 md:overflow-hidden">
+      <div class="md:basis-[47%] min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+          <div>
+            <h2 class="text-base font-extrabold text-[#152852] leading-tight">Daftar Hadir Pegawai</h2>
+            <p class="text-xs text-[#64748B] font-medium">Total <span id="total-pegawai"
+                class="font-bold text-[#152852]">0</span> pegawai</p>
+          </div>
+        </div>
+        <div id="attendance-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-2"></div>
+      </div>
+
+      <div class="flex-1 min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h2 class="text-base font-extrabold text-[#152852] leading-tight">Agenda Pimpinan</h2>
+              <span
+                class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                <i class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></i> LIVE
+              </span>
+            </div>
+            <p id="leadership-subtitle" class="text-xs text-[#64748B] font-medium">Status & agenda hari ini</p>
+          </div>
+        </div>
+
+        <div id="leadership-agenda-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-2.5"></div>
+
+        <!-- Pimpinan Profile Footer (Read-Only) -->
+        <div
+          class="shrink-0 mt-2.5 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC] p-2.5 rounded-xl gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="pimpinan-avatar-box" class="shrink-0">
+              <div
+                class="w-9 h-9 rounded-full bg-[#152852] text-[#F7C600] font-extrabold text-xs flex items-center justify-center">
+                --</div>
+            </div>
+            <div class="min-w-0">
+              <div id="pimpinan-name" class="text-xs font-extrabold text-[#152852] truncate">Nama Pimpinan</div>
+              <div id="pimpinan-role" class="text-[11px] text-[#64748B] truncate">Jabatan Pimpinan</div>
+            </div>
+          </div>
+          <span id="pimpinan-status-badge"
+            class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full shrink-0">
+            Belum Diatur
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN -->
+    <section class="md:col-span-6 min-h-[520px] md:min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-[#152852] leading-tight">Update Kegiatan</h2>
+            <span
+              class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+              <i class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></i> LIVE
+            </span>
+          </div>
+          <p id="center-subtitle" class="text-xs text-[#64748B] font-medium">Jadwal Harian • Sinkron Real-Time</p>
+        </div>
+        <div class="flex items-center gap-2.5 text-xs font-semibold">
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#3B1D9A]"></i> Utama</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#F7C600]"></i> Eksternal</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#1D63DC]"></i> Internal</span>
+        </div>
+      </div>
+
+      <div id="schedule-container" class="flex-1 min-h-0 overflow-hidden relative"></div>
+    </section>
+
+    <!-- RIGHT COLUMN -->
+    <section class="md:col-span-3 min-h-0 tv-card p-4 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between border-b border-[#E2E8F0] pb-2.5 mb-2.5">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h2 class="text-base font-extrabold text-[#152852] leading-tight">Agenda Hari ini</h2>
+            <span
+              class="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+              <i class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></i> LIVE
+            </span>
+          </div>
+          <p id="today-feed-subtitle" class="text-xs text-[#64748B] font-medium">Urutan otomatis sesuai waktu</p>
+        </div>
+        <span id="agenda-count"
+          class="w-6 h-6 rounded-full bg-[#152852] text-[#F7C600] text-xs font-extrabold flex items-center justify-center shrink-0">
+          0
+        </span>
+      </div>
+
+      <div id="today-feed" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 pb-24 space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: DAFTAR PEGAWAI (PUBLIC READ-ONLY DIRECTORY)
+  ========================================================== -->
+  <main id="pegawai-main"
+    class="relative z-10 hidden flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 flex flex-col gap-3.5 md:overflow-hidden">
+    <section
+      class="shrink-0 tv-glass text-white rounded-2xl px-5 py-3.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="inline-flex flex-wrap items-center p-1 rounded-full bg-[#0A1C54]/75 border border-white/20"
+          role="group">
+          <button type="button" data-emp-filter="all"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-extrabold bg-[#FACC15] text-[#0C234B] transition">
+            Semua Pegawai
+          </button>
+          <button type="button" data-emp-filter="pimpinan"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white transition">
+            Pimpinan
+          </button>
+          <button type="button" data-emp-filter="kasi"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white transition">
+            Kepala Seksi
+          </button>
+          <button type="button" data-emp-filter="pegawai"
+            class="emp-filter-pill px-4 py-1.5 rounded-full text-xs font-semibold text-white/85 hover:text-white transition">
+            Pegawai
+          </button>
+        </div>
+
+        <div class="px-3.5 py-1.5 rounded-xl bg-white/10 border border-white/20">
+          <div id="emp-roster-summary" class="text-xs font-mono font-bold text-[#FACC15] tabular-nums">
+            0 PIMPINAN • 0 KASI • 0 PEGAWAI
+          </div>
+          <div id="emp-filter-status" class="text-[11px] text-white/85 font-medium">
+            Menampilkan 0 dari 0 pegawai
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="relative flex items-center w-full sm:w-80 bg-white/10 border border-white/25 rounded-xl focus-within:border-[#FACC15] transition">
+        <span class="pl-3 text-white/80 text-xs pointer-events-none">🔍</span>
+        <input id="emp-search-input" type="search" placeholder="Cari nama, NIP, jabatan, atau seksi..."
+          class="w-full bg-transparent border-0 py-2 pl-2 pr-3 text-xs text-white placeholder:text-white/65 focus:outline-none" />
+      </div>
+    </section>
+
+    <section id="emp-empty-state" class="hidden max-w-md mx-auto my-auto text-center py-12 px-6 tv-card">
+      <div class="w-14 h-14 mx-auto rounded-full bg-[#EEF2FF] flex items-center justify-center mb-3 text-2xl">👤</div>
+      <h2 id="emp-empty-title" class="text-base font-extrabold text-[#0C234B] mb-1">Pegawai Tidak Ditemukan</h2>
+      <p id="emp-empty-desc" class="text-xs text-[#475569] mb-4">Coba hapus kata kunci pencarian.</p>
+      <button id="btn-reset-emp-filter" type="button"
+        class="px-4 py-2 rounded-xl bg-[#0C234B] text-white font-bold text-xs hover:bg-[#163263] transition">
+        Reset Filter
+      </button>
+    </section>
+
+    <section id="employee-grid-section" class="flex-1 min-h-0 tv-card p-5 flex flex-col overflow-hidden">
+      <div class="shrink-0 flex items-center justify-between mb-4 pb-2.5 border-b border-[#E2E8F0]">
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-base font-extrabold text-[#0C234B]">Daftar Pegawai</h2>
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] text-[11px] font-bold">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] live-dot"></span>
+            LIVE
+          </span>
+        </div>
+        <span id="employees-badge"
+          class="inline-flex items-center justify-center min-w-[28px] h-7 px-2.5 rounded-full bg-[#0C234B] text-[#FACC15] text-xs font-extrabold tabular-nums">
+          0
+        </span>
+      </div>
+      <div id="employee-grid"
+        class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 pb-20 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 content-start">
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VIEW 3: RIWAYAT RAPAT (PUBLIC READ-ONLY MEETING HISTORY)
+  ========================================================== -->
+  <main id="riwayat-main"
+    class="relative z-10 hidden flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 flex flex-col gap-3.5 md:overflow-hidden">
+    <section class="shrink-0 tv-glass text-white rounded-2xl px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+        <div class="relative flex items-center w-full sm:w-80 bg-white/10 border border-white/25 rounded-xl focus-within:border-[#FACC15] transition">
+          <span class="pl-3 text-white/80 text-xs pointer-events-none">🔍</span>
+          <input id="rep-search-input" type="search" placeholder="Cari judul, isu, pelapor, tag, FGD-001..."
+            class="w-full bg-transparent border-0 py-2 pl-2 pr-3 text-xs text-white placeholder:text-white/65 focus:outline-none" />
+        </div>
+
+        <select id="rep-domain-filter"
+          class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-[#FACC15]">
+          <option value="all">Semua Domain</option>
+          <option value="operasional">Operasional &amp; Proses Bisnis</option>
+          <option value="data">Data, Sistem &amp; ILAP/PKS</option>
+          <option value="regulasi">Regulasi &amp; Kebijakan</option>
+          <option value="kapasitas">Kapasitas &amp; SDM</option>
+        </select>
+
+        <select id="rep-status-filter"
+          class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-[#FACC15]">
+          <option value="all">Semua Catatan</option>
+          <option value="linked">Terhubung Agenda</option>
+          <option value="legacy">Arsip Sebelum Agenda</option>
+          <option value="notula-diterima">Notula Resmi</option>
+          <option value="resume-diterima">Resume Pelapor</option>
+          <option value="bahan-diterima">Bahan / Draft</option>
+        </select>
+
+        <span id="rep-summary-chip" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-mono font-bold text-[#FACC15]">
+          33 Catatan • 128 Relasi
+        </span>
+      </div>
+      <span class="text-xs font-bold text-sky-100/90">👁️ Mode Baca Publik (Live Sync)</span>
+    </section>
+
+    <section class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+      <div class="lg:col-span-5 min-h-0 tv-card p-3.5 flex flex-col overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between pb-2.5 mb-2 border-b border-[#E2E8F0]">
+          <div>
+            <h2 class="text-sm font-extrabold text-[#152852]">Daftar Riwayat &amp; Resume Rapat</h2>
+            <p class="text-[11px] text-[#64748B]">Klik catatan untuk membaca ringkasan rapat &amp; relasi isu</p>
+          </div>
+        </div>
+        <div id="rep-master-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll pr-1 space-y-2"></div>
+      </div>
+
+      <div id="rep-detail-pane" class="lg:col-span-7 min-h-0 tv-card p-5 flex flex-col overflow-y-auto custom-scroll"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       VIEW 4: KNOWLEDGE LINKAGE GRAPH (PUBLIC READ-ONLY)
+  ========================================================== -->
+  <main id="graph-main"
+    class="relative z-10 hidden flex-1 min-h-0 w-full max-w-[1920px] mx-auto px-5 pb-4 pt-2 flex flex-col gap-3.5 md:overflow-hidden">
+    <section class="shrink-0 tv-glass text-white rounded-2xl px-5 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex items-center p-1 rounded-xl bg-[#0A1C54]/80 border border-white/20">
+          <button type="button" id="btn-gmode-reports" data-gmode="reports"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#FACC15] text-[#0C234B] transition">
+            ◇ Antarrapat
+          </button>
+          <button type="button" id="btn-gmode-themes" data-gmode="themes"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white/85 hover:text-white transition">
+            ◎ Rapat ↔ Tema
+          </button>
+        </div>
+
+        <div id="graph-reports-controls" class="flex flex-wrap items-center gap-2">
+          <select id="graph-edge-threshold"
+            class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none focus:border-[#FACC15]">
+            <option value="3">Hubungan Kuat (Strength 3)</option>
+            <option value="2">+ Hubungan Sedang (≥ 2)</option>
+            <option value="1">Semua + Hipotesis (≥ 1)</option>
+          </select>
+          <div class="relative flex items-center w-56 bg-white/10 border border-white/25 rounded-xl focus-within:border-[#FACC15]">
+            <span class="pl-2.5 text-white/75 text-xs">🔍</span>
+            <input id="graph-search-input" type="search" placeholder="Sorot isu, rapat, pelapor..."
+              class="w-full bg-transparent border-0 py-1.5 pl-1.5 pr-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none" />
+          </div>
+        </div>
+
+        <div id="graph-themes-controls" class="hidden items-center gap-2">
+          <select id="graph-theme-select"
+            class="bg-[#0A1C54]/85 border border-white/25 rounded-xl px-3 py-1.5 text-xs font-bold text-[#FACC15] focus:outline-none focus:border-[#FACC15]"></select>
+        </div>
+
+        <button type="button" id="btn-graph-reset"
+          class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition">
+          ↺ Reset Posisi &amp; Zoom
+        </button>
+
+        <span id="graph-stats-chip" class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-mono font-bold text-sky-200">
+          33 Node • 61 Relasi Tampil
+        </span>
+      </div>
+
+      <div class="hidden xl:flex items-center gap-2.5 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-[#0A1C54]/65 border border-white/15">
+        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#e2bb5f]"></i>Regulasi</span>
+        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#55c6e0]"></i>Data</span>
+        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#ab9af1]"></i>Operasional</span>
+        <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-[#77c6ab]"></i>Kapasitas</span>
+      </div>
+    </section>
+
+    <section class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 overflow-hidden">
+      <div class="lg:col-span-8 xl:col-span-9 min-h-[420px] lg:min-h-0 tv-card wps-graph-canvas relative overflow-hidden flex flex-col p-0">
+        <svg id="wps-graph-svg" viewBox="0 0 1000 650" aria-label="Knowledge Linkage Graph"
+          class="w-full h-full flex-1 select-none cursor-grab active:cursor-grabbing">
+          <g id="wps-graph-scene"></g>
+        </svg>
+        <div class="pointer-events-none absolute left-3.5 bottom-3 bg-[#091526]/85 border border-sky-400/25 text-sky-100/90 text-[11px] font-medium px-3 py-1.5 rounded-xl backdrop-blur-xs">
+          Scroll: Zoom • Tarik Ruang: Geser Peta • Klik Node / Garis: Lihat Bukti &amp; Batasan • <strong class="text-[#FACC15]">Relasi ≠ Arahan Formal</strong>
+        </div>
+      </div>
+
+      <div id="wps-graph-inspector"
+        class="lg:col-span-4 xl:col-span-3 min-h-0 tv-card p-4 flex flex-col overflow-y-auto custom-scroll"></div>
+    </section>
+  </main>
+
+  <!-- Read-Only Employee Profile Modal (For Viewer Inspection) -->
+  <div id="modal-employee"
+    class="fixed inset-0 bg-[#081938]/65 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-[#E2E8F0]">
+      <div class="flex items-start justify-between gap-4 px-6 py-4 bg-[#0C234B] text-white border-b-2 border-[#FACC15]">
+        <div>
+          <h3 id="emp-modal-title" class="text-lg font-extrabold text-white">Profil Pegawai</h3>
+          <p id="emp-modal-subtitle" class="text-xs text-white/75 mt-0.5">Detail data kepegawaian</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-employee')"
+          class="w-8 h-8 rounded-full text-white/80 hover:bg-[#163263] hover:text-white font-bold">✕</button>
+      </div>
+      <div id="emp-modal-view" class="p-6 flex flex-col items-center text-center gap-3">
+        <img id="emp-detail-photo" src="" alt=""
+          class="w-24 h-24 rounded-full object-cover border-4 border-[#FACC15] shadow-sm bg-[#EEF2FF]" />
+        <div class="flex flex-col items-center gap-1">
+          <span id="emp-detail-tier"
+            class="inline-flex items-center px-3 py-0.5 rounded-full bg-[#0C234B] text-[#FACC15] text-[11px] font-extrabold uppercase">Pegawai</span>
+          <h4 id="emp-detail-nama" class="text-xl font-extrabold text-[#0C234B] mt-1">-</h4>
+          <p id="emp-detail-jabatan" class="text-sm text-[#0C234B] font-bold">-</p>
+          <p id="emp-detail-unit" class="text-xs text-[#475569] font-medium">-</p>
+          <span id="emp-detail-nip"
+            class="mt-1.5 inline-flex items-center px-3.5 py-1 rounded-lg bg-[#EEF2FF] text-[#0C234B] font-mono text-xs font-bold tabular-nums">NIP:
+            -</span>
+        </div>
+        <div class="w-full flex justify-end pt-4 mt-2 border-t border-[#E2E8F0]">
+          <button type="button" onclick="closeModal('modal-employee')"
+            class="px-5 py-2 rounded-xl bg-[#0C234B] text-white text-xs font-extrabold hover:bg-[#163263] transition">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING ANIMATED MASCOT WIDGET (Lebah Ganteng) -->
+  <div id="mascot-widget"
+    class="fixed bottom-3 right-4 z-40 flex items-end gap-2 select-none transition-all duration-300">
+    <div
+      class="mb-12 bg-white border-2 border-[#152852] rounded-2xl rounded-br-none shadow-xl p-3 max-w-[235px] relative transition-all duration-300">
+      <div class="flex items-center justify-between gap-2 mb-1">
+        <span
+          class="text-[10px] font-extrabold uppercase tracking-wider text-[#152852] bg-[#F7C600] px-2 py-0.5 rounded-full">
+          Lebah Ganteng
+        </span>
+        <div class="flex items-center gap-1">
+          <button id="prev-quote-btn" title="Pesan Sebelumnya"
+            class="text-[11px] font-bold text-slate-400 hover:text-[#152852] px-1">‹</button>
+          <button id="next-quote-btn" title="Pesan Berikutnya"
+            class="text-[11px] font-bold text-slate-400 hover:text-[#152852] px-1">›</button>
+        </div>
+      </div>
+      <p id="mascot-speech-text"
+        class="text-xs font-extrabold text-[#152852] leading-snug min-h-[32px] flex items-center transition-opacity duration-200">
+        "Halo, ada kegiatan apa hari ini"
+      </p>
+      <div id="mascot-dots" class="flex items-center gap-1 mt-1.5">
+        <span class="h-1.5 w-4 rounded-full bg-[#152852] transition-all"></span>
+        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+        <span class="h-1.5 w-1.5 rounded-full bg-slate-300 transition-all"></span>
+      </div>
+      <div
+        class="absolute -bottom-2.5 right-3 w-4 h-4 bg-white border-r-2 border-b-2 border-[#152852] transform rotate-45">
+      </div>
+    </div>
+
+    <div id="mascot-character" title="Klik Kojib untuk mengganti pesan"
+      class="cursor-pointer w-[118px] h-[162px] mascot-float drop-shadow-lg hover:scale-105 transition-transform">
+      <svg viewBox="0 0 240 330" class="w-full h-full overflow-visible">
+        <defs>
+          <linearGradient id="wingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#BCE8FA" stop-opacity="0.88" />
+            <stop offset="100%" stop-color="#87D1F5" stop-opacity="0.72" />
+          </linearGradient>
+          <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#E0F4FF" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#B8E4FA" stop-opacity="0.65" />
+          </linearGradient>
+        </defs>
+        <g class="wing-left" style="transform-origin: 105px 155px;">
+          <path d="M105 150 C65 100, 15 105, 18 135 C20 155, 65 162, 102 162 Z" fill="url(#wingGrad)" stroke="#5BA8D6"
+            stroke-width="2" />
+          <path d="M102 160 C55 155, 10 165, 15 188 C20 205, 68 190, 102 172 Z" fill="url(#wingGrad)" stroke="#5BA8D6"
+            stroke-width="2" />
+          <path d="M90 148 Q55 130 28 132 M85 168 Q48 175 24 182" stroke="#5BA8D6" stroke-width="1.2" fill="none"
+            opacity="0.7" />
+        </g>
+        <g class="wing-right" style="transform-origin: 135px 155px;">
+          <path d="M135 150 C175 110, 228 118, 225 148 C222 170, 172 168, 138 164 Z" fill="url(#wingGrad)"
+            stroke="#5BA8D6" stroke-width="2" />
+          <path d="M138 162 C182 162, 222 175, 215 196 C208 212, 165 192, 136 174 Z" fill="url(#wingGrad)"
+            stroke="#5BA8D6" stroke-width="2" />
+          <path d="M148 150 Q185 138 212 144 M150 170 Q185 180 205 188" stroke="#5BA8D6" stroke-width="1.2" fill="none"
+            opacity="0.7" />
+        </g>
+        <path d="M106 218 L96 276" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" />
+        <path d="M106 218 L96 276" stroke="#FFE600" stroke-width="7" stroke-linecap="round" />
+        <path d="M130 218 L146 274" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" />
+        <path d="M130 218 L146 274" stroke="#FFE600" stroke-width="7" stroke-linecap="round" />
+        <g transform="translate(52, 266)">
+          <rect x="34" y="0" width="18" height="14" rx="5" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M8 28 C8 14, 28 10, 52 12 L55 32 L6 32 Z" fill="#232B7A" stroke="#1E1E1E" stroke-width="2.5"
+            stroke-linejoin="round" />
+          <rect x="4" y="29" width="54" height="8" rx="4" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M22 15 L32 13 M20 20 L31 18" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+        <g transform="translate(132, 264)">
+          <rect x="6" y="0" width="18" height="14" rx="5" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M5 12 C28 10, 52 14, 54 28 L52 32 L5 32 Z" fill="#232B7A" stroke="#1E1E1E" stroke-width="2.5"
+            stroke-linejoin="round" />
+          <rect x="3" y="29" width="54" height="8" rx="4" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5" />
+          <path d="M28 13 L38 15 M29 18 L40 20" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+        <g>
+          <path d="M150 210 L162 216 L151 220 Z" fill="#1E1E1E" />
+          <ellipse cx="122" cy="198" rx="28" ry="26" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.8" />
+          <path d="M126 173 C142 178, 148 195, 142 216 C137 220, 131 222, 125 223 C133 206, 133 188, 126 173 Z"
+            fill="#1E1E1E" />
+          <path d="M138 178 C148 186, 150 202, 144 214 C146 202, 145 188, 138 178 Z" fill="#1E1E1E" />
+        </g>
+        <path d="M98 136 C98 130, 140 130, 140 136 L143 175 C128 180, 110 180, 96 175 Z" fill="#FFE600" stroke="#1E1E1E"
+          stroke-width="2.8" stroke-linejoin="round" />
+        <path d="M104 148 Q120 151 134 148" stroke="#1E1E1E" stroke-width="1" stroke-dasharray="2,2" fill="none"
+          opacity="0.5" />
+        <g class="arm-welcome" style="transform-origin: 140px 144px;">
+          <path d="M138 142 Q154 166 174 160" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path d="M138 142 Q154 166 174 160" stroke="#FFE600" stroke-width="7" stroke-linecap="round" fill="none" />
+          <path d="M136 135 L150 144 L143 155 L133 147 Z" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.5" />
+          <path
+            d="M170 154 C176 146, 185 144, 188 148 C190 151, 184 155, 182 156 L198 153 C202 153, 203 158, 198 160 L186 163 L199 164 C202 165, 201 170, 196 170 L184 170 L193 174 C196 176, 193 180, 189 179 L174 174 C168 172, 166 162, 170 154 Z"
+            fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.3" stroke-linejoin="round" />
+        </g>
+        <g class="arm-magnifier" style="transform-origin: 98px 144px;">
+          <rect x="44" y="102" width="8" height="46" rx="3" fill="#64748B" stroke="#1E1E1E" stroke-width="2.5" />
+          <circle cx="48" cy="82" r="24" fill="#94A3B8" stroke="#1E1E1E" stroke-width="2.8" />
+          <circle cx="48" cy="82" r="18" fill="url(#lensGrad)" stroke="#1E1E1E" stroke-width="2" />
+          <path d="M37 73 A13 13 0 0 1 51 69" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <path d="M98 144 Q74 162 56 132" stroke="#1E1E1E" stroke-width="11" stroke-linecap="round" fill="none" />
+          <path d="M98 144 Q74 162 56 132" stroke="#FFE600" stroke-width="7" stroke-linecap="round" fill="none" />
+          <path d="M101 135 L86 144 L93 155 L104 147 Z" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.5" />
+          <rect x="38" y="114" width="20" height="22" rx="8" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.3" />
+          <path d="M38 120 H54 M38 126 H54 M38 131 H52" stroke="#1E1E1E" stroke-width="1.8" />
+          <ellipse cx="56" cy="113" rx="5" ry="7" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.2" />
+        </g>
+        <g class="head-bob" style="transform-origin: 122px 128px;">
+          <path d="M126 68 Q122 42 104 42" stroke="#1E1E1E" stroke-width="5.5" stroke-linecap="round" fill="none" />
+          <path d="M126 68 Q122 42 104 42" stroke="#FFE600" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <circle cx="102" cy="42" r="4.5" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.2" />
+          <path d="M144 72 Q156 44 142 36" stroke="#1E1E1E" stroke-width="5.5" stroke-linecap="round" fill="none" />
+          <path d="M144 72 Q156 44 142 36" stroke="#FFE600" stroke-width="2.5" stroke-linecap="round" fill="none" />
+          <circle cx="140" cy="36" r="4.5" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.2" />
+          <ellipse cx="132" cy="96" rx="34" ry="33" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.8" />
+          <path d="M102 108 Q122 116 144 108 C142 122, 110 124, 102 108 Z" fill="#881337" stroke="#1E1E1E"
+            stroke-width="2.2" stroke-linejoin="round" />
+          <path d="M110 116 Q122 112 134 116 C128 121, 116 121, 110 116 Z" fill="#FB7185" />
+          <path d="M142 105 Q146 108 144 112" stroke="#1E1E1E" stroke-width="2" fill="none" stroke-linecap="round" />
+          <ellipse cx="118" cy="80" rx="10" ry="15" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.4" />
+          <ellipse cx="136" cy="81" rx="10" ry="15" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.4" />
+          <ellipse cx="117" cy="82" rx="6.5" ry="10.5" fill="#111827" />
+          <ellipse cx="135" cy="83" rx="6.5" ry="10.5" fill="#111827" />
+          <circle cx="115" cy="77" r="2.6" fill="#FFFFFF" />
+          <circle cx="133" cy="78" r="2.6" fill="#FFFFFF" />
+          <ellipse cx="112" cy="99" rx="23" ry="13" fill="#FFE600" stroke="#1E1E1E" stroke-width="2.6" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FULL-SCREEN AES-256-GCM PASSPHRASE LOCK OVERLAY (VIEWER / TV)
+  ========================================================== -->
+  <div id="vault-lock-overlay"
+    class="fixed inset-0 z-[100] tv-canvas flex items-center justify-center p-4 select-none">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border-[3px] border-[#FACC15] overflow-hidden">
+      <div class="bg-[#0C234B] px-6 py-5 text-white border-b-2 border-[#FACC15] flex items-center gap-3.5">
+        <div class="bg-white p-2 rounded-xl border-2 border-[#FACC15] shrink-0">
+          <svg viewBox="0 0 100 100" class="w-7 h-7">
+            <path d="M22 25 C22 15, 32 10, 45 10 L75 10 C85 10, 90 18, 90 30 L90 55 C75 55, 70 45, 70 30 L35 30 C26 30, 22 28, 22 25 Z" fill="#F7C600" />
+            <path d="M78 75 C78 85, 68 90, 55 90 L25 90 C15 90, 10 82, 10 70 L10 45 C25 45, 30 55, 30 70 L65 70 C74 70, 78 72, 78 75 Z" fill="#152852" />
+            <path d="M70 30 L90 30 L90 65 C90 80, 80 90, 65 90 L55 90 C68 90, 70 80, 70 68 Z" fill="#E5A900" />
+            <path d="M30 70 L10 70 L10 35 C10 20, 20 10, 35 10 L45 10 C32 10, 30 20, 30 32 Z" fill="#1E3A7A" />
+          </svg>
+        </div>
+        <div>
+          <span class="inline-block bg-emerald-400 text-[#052E16] text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
+            📺 Wallboard TV / Viewer
+          </span>
+          <h2 class="text-lg font-extrabold text-white mt-0.5 leading-tight">Akses Dashboard Terenkripsi</h2>
+          <p class="text-[11px] text-sky-200/90">AES-256-GCM • PBKDF2-SHA256 (Zero-Plaintext)</p>
+        </div>
+      </div>
+
+      <form id="form-vault-unlock" class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Masukkan <strong>Viewer Passphrase</strong> (atau Admin Passphrase) untuk menampilkan Wallboard Operasional &amp; Riwayat Rapat.
+        </p>
+
+        <div>
+          <label for="vault-passphrase-input" class="block text-xs font-extrabold text-[#152852] mb-1.5">Passphrase Akses</label>
+          <div class="relative flex items-center">
+            <input type="password" id="vault-passphrase-input" required autocomplete="current-password"
+              placeholder="Masukkan Viewer / Admin Passphrase..."
+              class="w-full rounded-xl border-2 border-slate-300 focus:border-[#152852] pl-3.5 pr-16 py-2.5 text-sm font-mono font-bold text-[#152852] focus:outline-none" />
+            <button type="button" id="btn-toggle-vault-pw"
+              class="absolute right-2.5 px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-500 hover:text-[#152852] hover:bg-slate-100">
+              Lihat
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 text-xs text-slate-700 font-semibold cursor-pointer">
+          <input type="checkbox" id="vault-remember-device" class="rounded text-[#152852]" />
+          <span>Ingat perangkat TV / monitor kantor ini</span>
+        </label>
+
+        <div id="vault-error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-700"></div>
+
+        <button type="submit" id="btn-unlock-vault"
+          class="w-full py-2.5 rounded-xl bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] text-sm font-extrabold shadow-md transition">
+          🔓 Buka Tampilan Dashboard
+        </button>
+
+        <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Pengelola Agenda?</span>
+          <a href="admin.html" class="font-extrabold text-[#152852] hover:underline">Halaman Administrator →</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="vault-data.js"></script>
+  <script src="meeting-seed.js"></script>
+  <script src="database.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
