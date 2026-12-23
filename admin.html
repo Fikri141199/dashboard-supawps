@@ -1651,29 +1651,53 @@
             class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-semibold text-[#152852] focus:outline-none focus:border-[#152852]" />
         </div>
 
-        <!-- 3-Tab Selection & Custom Tab Names -->
+        <!-- 6-Tab Selection & 2-Way Cloud Sync -->
         <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-          <div class="text-xs font-extrabold text-[#152852] uppercase tracking-wider">Tab yang Disinkronkan Otomatis</div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-[#152852] uppercase tracking-wider">6 Tab Sinkronisasi (Data: Google Sheets • Foto: Supabase Storage)</div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Supabase Photo Active</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
               <input type="checkbox" id="gsheet-chk-activities" checked class="mt-0.5 rounded text-[#152852]" />
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-[#152852]">Agenda Hari Ini</div>
-                <div class="text-[11px] text-slate-500">Judul, ND, Lokasi, PIC, UIC, Jam</div>
+                <div class="text-[11px] text-slate-500">Judul, ND, Lokasi, PIC, UIC</div>
               </div>
             </label>
-            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
               <input type="checkbox" id="gsheet-chk-leadership" checked class="mt-0.5 rounded text-[#152852]" />
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-[#152852]">Agenda Pimpinan</div>
-                <div class="text-[11px] text-slate-500">Pimpinan, Peserta, Jam, Lokasi</div>
+                <div class="text-[11px] text-slate-500">Pimpinan, Peserta, Jam</div>
               </div>
             </label>
-            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
               <input type="checkbox" id="gsheet-chk-attendance" checked class="mt-0.5 rounded text-[#152852]" />
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-[#152852]">Daftar Hadir Pegawai</div>
-                <div class="text-[11px] text-slate-500">23 Pegawai (Hadir/Agenda/Dinas/Cuti)</div>
+                <div class="text-xs font-extrabold text-[#152852]">Daftar Hadir</div>
+                <div class="text-[11px] text-slate-500">Status 23 Pegawai</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="gsheet-chk-employees" checked class="mt-0.5 rounded text-[#152852]" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#152852]">Daftar Pegawai</div>
+                <div class="text-[11px] text-slate-500">Biodata + Foto Supabase</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="gsheet-chk-reports" checked class="mt-0.5 rounded text-[#152852]" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#152852]">Riwayat Rapat</div>
+                <div class="text-[11px] text-slate-500">Resume &amp; Sub-Isu Rapat</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="gsheet-chk-graph" checked class="mt-0.5 rounded text-[#152852]" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#152852]">Linkage Graph</div>
+                <div class="text-[11px] text-slate-500">Relasi &amp; Tema Strategis</div>
               </div>
             </label>
           </div>
@@ -1701,21 +1725,29 @@
           </div>
         </div>
 
-        <!-- Optional Apps Script Web App URL (For Private Sheet Mode) -->
-        <details class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
-          <summary class="font-bold text-[#152852] cursor-pointer select-none">
-            ⚙️ Opsi Lanjutan: Google Apps Script Web App URL (Jika Sheet Tidak Dibuka via Link Publik)
-          </summary>
-          <div class="mt-2.5 space-y-2">
-            <input type="url" id="gsheet-apps-script-input" placeholder="https://script.google.com/macros/s/.../exec (Opsional)"
-              class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs" />
-            <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span>Kosongkan jika menggunakan mode standar Bagikan Link Google Sheet.</span>
-              <button type="button" id="btn-copy-apps-script"
-                class="text-[#1E3A8A] font-extrabold hover:underline shrink-0">📋 Salin Kode Apps Script</button>
+        <!-- 2-Way Auto-Record Google Apps Script Web App Bridge -->
+        <div class="rounded-xl border-2 border-amber-300 bg-amber-50/75 p-3.5 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-[#152852]">
+              ⚡ Jembatan Pencatatan Otomatis 2-Arah (Admin Website → Google Sheet)
             </div>
+            <button type="button" id="btn-copy-apps-script"
+              class="px-3 py-1 rounded-lg bg-[#152852] hover:bg-[#1E3A7A] text-[#FACC15] font-extrabold transition shrink-0">
+              📋 1. Salin Kode Apps Script 2-Arah
+            </button>
           </div>
-        </details>
+          <p class="text-[11px] text-slate-700 leading-relaxed">
+            Agar setiap pengisian form di <strong>admin.html</strong> otomatis tercatat kembali ke 6 tab Google Sheet: buka Google Sheet → <strong>Extensions → Apps Script</strong> → tempel kode di atas → klik <strong>Deploy → New deployment → Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>) → tempel URL <code>.../exec</code> di bawah ini:
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="gsheet-apps-script-input" placeholder="https://script.google.com/macros/s/.../exec"
+              class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs text-[#152852] focus:outline-none focus:border-[#152852]" />
+            <button type="button" id="btn-gsheet-push-all"
+              class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-[#152852] font-extrabold transition shrink-0">
+              ⬆️ Push Semua ke Sheet
+            </button>
+          </div>
+        </div>
 
         <!-- Live Sync Status Box -->
         <div id="gsheet-status-banner" class="rounded-xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
