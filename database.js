@@ -29,17 +29,32 @@ let DEFAULT_GSHEET_CONFIG = {
   spreadsheetId: "",
   spreadsheetUrl: "",
   appsScriptUrl: "",
+  appsScriptReadToken: "",
   autoSync: true,
+  twoWayAutoPush: true,
   intervalSeconds: 60,
   syncActivities: true,
   syncLeadership: true,
   syncAttendance: true,
+  syncEmployees: true,
+  syncReports: true,
+  syncGraph: true,
   sheetTabActivities: "Agenda Hari Ini",
   sheetTabLeadership: "Agenda Pimpinan",
   sheetTabAttendance: "Daftar Hadir Pegawai",
+  sheetTabEmployees: "Daftar Pegawai",
+  sheetTabReports: "Riwayat Rapat",
+  sheetTabGraph: "Linkage Graph",
   lastSyncAt: "",
   lastSyncStatus: "idle",
   lastSyncMessage: "Menunggu pembukaan Vault Terenkripsi"
+};
+
+let DEFAULT_SUPABASE_CONFIG = {
+  url: "",
+  publishableKey: "",
+  bucket: "supawps-avatars",
+  viewerAuth: null
 };
 
 let INITIAL_GSHEET_SNAPSHOT = {
@@ -441,15 +456,23 @@ function normalizeGSheetConfig(rawCfg) {
     spreadsheetUrl: rawCfg.spreadsheetUrl && String(rawCfg.spreadsheetUrl).includes("docs.google.com")
       ? String(rawCfg.spreadsheetUrl).trim()
       : `https://docs.google.com/spreadsheets/d/${extractedId}/edit`,
-    appsScriptUrl: String(rawCfg.appsScriptUrl || "").trim(),
+    appsScriptUrl: String(rawCfg.appsScriptUrl || DEFAULT_GSHEET_CONFIG.appsScriptUrl || "").trim(),
+    appsScriptReadToken: String(rawCfg.appsScriptReadToken || DEFAULT_GSHEET_CONFIG.appsScriptReadToken || "").trim(),
     autoSync: rawCfg.autoSync !== undefined ? Boolean(rawCfg.autoSync) : true,
+    twoWayAutoPush: rawCfg.twoWayAutoPush !== undefined ? Boolean(rawCfg.twoWayAutoPush) : true,
     intervalSeconds: Math.max(15, parseInt(rawCfg.intervalSeconds, 10) || 60),
     syncActivities: rawCfg.syncActivities !== undefined ? Boolean(rawCfg.syncActivities) : true,
     syncLeadership: rawCfg.syncLeadership !== undefined ? Boolean(rawCfg.syncLeadership) : true,
     syncAttendance: rawCfg.syncAttendance !== undefined ? Boolean(rawCfg.syncAttendance) : true,
+    syncEmployees: rawCfg.syncEmployees !== undefined ? Boolean(rawCfg.syncEmployees) : true,
+    syncReports: rawCfg.syncReports !== undefined ? Boolean(rawCfg.syncReports) : true,
+    syncGraph: rawCfg.syncGraph !== undefined ? Boolean(rawCfg.syncGraph) : true,
     sheetTabActivities: String(rawCfg.sheetTabActivities || "Agenda Hari Ini").trim(),
     sheetTabLeadership: String(rawCfg.sheetTabLeadership || "Agenda Pimpinan").trim(),
-    sheetTabAttendance: String(rawCfg.sheetTabAttendance || "Daftar Hadir Pegawai").trim()
+    sheetTabAttendance: String(rawCfg.sheetTabAttendance || "Daftar Hadir Pegawai").trim(),
+    sheetTabEmployees: String(rawCfg.sheetTabEmployees || "Daftar Pegawai").trim(),
+    sheetTabReports: String(rawCfg.sheetTabReports || "Riwayat Rapat").trim(),
+    sheetTabGraph: String(rawCfg.sheetTabGraph || "Linkage Graph").trim()
   };
 }
 
@@ -869,6 +892,503 @@ async function fetchGoogleSheetTabRows(spreadsheetId, tabName) {
   return fetchTabViaGVizJSONP(spreadsheetId, tabName);
 }
 
+// --- Additional 6-Tab Parsers & 2-Way Serializers (Employees, Reports, Graph) ---
+
+function parseSheetEmployeesRows(rows2D, prevEmployees = []) {
+  if (!Array.isArray(rows2D) || rows2D.length < 2) return [];
+  const hMap = buildHeaderIndexMap(rows2D[0]);
+  const cId = findColIdx(hMap, ["id"], 0);
+  const cNo = findColIdx(hMap, ["no"], 1);
+  const cNama = findColIdx(hMap, ["nama lengkap", "nama"], 2);
+  const cNip = findColIdx(hMap, ["nip"], 3);
+  const cKat = findColIdx(hMap, ["kelompok jabatan", "kategori", "tier"], 4);
+  const cJab = findColIdx(hMap, ["jabatan"], 5);
+  const cUnit = findColIdx(hMap, ["unit organisasi", "unit"], 6);
+  const cFoto = findColIdx(hMap, ["foto", "photo", "supabase"], 7);
+
+  const out = [];
+  for (let r = 1; r < rows2D.length; r++) {
+    const row = rows2D[r] || [];
+    const nama = String(row[cNama] || "").trim();
+    if (!nama) continue;
+    const rawId = cId >= 0 ? String(row[cId] || "").trim() : "";
+    const nip = cNip >= 0 ? String(row[cNip] || "").trim() : "";
+    const prev = prevEmployees.find(
+      (p) => (rawId && String(p.id) === rawId) || (nip && String(p.nip).replace(/\s+/g, "") === nip.replace(/\s+/g, ""))
+    );
+    const fotoCell = cFoto >= 0 ? String(row[cFoto] || "").trim() : "";
+    out.push(
+      normalizeEmployeeRecord(
+        {
+          id: rawId || (prev ? prev.id : `emp-sheet-${r}`),
+          no: cNo >= 0 && Number(row[cNo]) ? Number(row[cNo]) : out.length + 1,
+          nama,
+          nip: nip || (prev ? prev.nip : `NIP-${r}`),
+          kategori: cKat >= 0 ? String(row[cKat] || "").trim() : (prev ? prev.kategori : ""),
+          jabatan: cJab >= 0 ? String(row[cJab] || "").trim() : (prev ? prev.jabatan : "Pelaksana"),
+          unit: cUnit >= 0 ? String(row[cUnit] || "").trim() : (prev ? prev.unit : ""),
+          foto: fotoCell || (prev ? prev.foto : "")
+        },
+        out.length
+      )
+    );
+  }
+  return out;
+}
+
+function parseSheetReportsRows(rows2D, employees = [], prevReports = []) {
+  if (!Array.isArray(rows2D) || rows2D.length < 2) return [];
+  const hMap = buildHeaderIndexMap(rows2D[0]);
+  const cId = findColIdx(hMap, ["id"], 0);
+  const cTitle = findColIdx(hMap, ["judul rapat", "judul"], 1);
+  const cShort = findColIdx(hMap, ["label singkat", "short"], 2);
+  const cDom = findColIdx(hMap, ["domain"], 3);
+  const cStatus = findColIdx(hMap, ["status sumber", "status"], 4);
+  const cMDate = findColIdx(hMap, ["tanggal rapat"], 5);
+  const cRDate = findColIdx(hMap, ["tanggal laporan"], 6);
+  const cRep = findColIdx(hMap, ["pelapor"], 7);
+  const cAgRef = findColIdx(hMap, ["agenda ref"], 8);
+  const cSum = findColIdx(hMap, ["ringkasan"], 9);
+  const cFind = findColIdx(hMap, ["temuan", "poin"], 10);
+  const cIss = findColIdx(hMap, ["isu", "risiko"], 11);
+  const cFol = findColIdx(hMap, ["tindak lanjut"], 12);
+  const cSrc = findColIdx(hMap, ["sumber dokumen", "sumber"], 13);
+  const cTags = findColIdx(hMap, ["tags", "tag"], 14);
+  const cMeta = findColIdx(hMap, ["metadata", "json"], 15);
+
+  const out = [];
+  for (let r = 1; r < rows2D.length; r++) {
+    const row = rows2D[r] || [];
+    const title = String(row[cTitle] || "").trim();
+    if (!title) continue;
+    const idRaw = cId >= 0 ? String(row[cId] || "").trim() : String(r).padStart(3, "0");
+    let meta = {};
+    if (cMeta >= 0 && row[cMeta]) {
+      try {
+        meta = JSON.parse(String(row[cMeta]));
+      } catch (e) {
+        meta = {};
+      }
+    }
+    const prev = prevReports.find((p) => String(p.id) === idRaw.padStart(3, "0") || String(p.id) === idRaw);
+    const tagsStr = cTags >= 0 ? String(row[cTags] || "") : "";
+    out.push(
+      normalizeReportRecord(
+        {
+          id: idRaw,
+          title,
+          short: cShort >= 0 ? row[cShort] : "",
+          domain: cDom >= 0 ? row[cDom] : "operasional",
+          status: cStatus >= 0 ? row[cStatus] : "resume-diterima",
+          meetingDate: cMDate >= 0 ? row[cMDate] : "",
+          reportDate: cRDate >= 0 ? row[cRDate] : "",
+          reporter: cRep >= 0 ? row[cRep] : "",
+          reporterEmpId: meta.reporterEmpId || (prev ? prev.reporterEmpId : ""),
+          eventId: meta.eventId || (prev ? prev.eventId : ""),
+          agendaRef: cAgRef >= 0 && row[cAgRef] ? row[cAgRef] : (prev ? prev.agendaRef : ""),
+          summary: cSum >= 0 ? row[cSum] : "",
+          findings: cFind >= 0 ? String(row[cFind] || "") : "",
+          issues: cIss >= 0 ? String(row[cIss] || "") : "",
+          followup: cFol >= 0 ? String(row[cFol] || "") : "",
+          sources: cSrc >= 0 ? String(row[cSrc] || "") : "",
+          tags: tagsStr.split(",").map((t) => t.trim()).filter(Boolean),
+          note: meta.note !== undefined ? meta.note : (prev ? prev.note : ""),
+          sourceQuality: meta.sourceQuality !== undefined ? meta.sourceQuality : (prev ? prev.sourceQuality : ""),
+          subissues: Array.isArray(meta.subissues) ? meta.subissues : (prev ? prev.subissues : [])
+        },
+        out.length,
+        employees
+      )
+    );
+  }
+  return out;
+}
+
+function parseSheetGraphRows(rows2D) {
+  if (!Array.isArray(rows2D) || rows2D.length < 2) return null;
+  const links = [];
+  const themes = [];
+  for (let r = 1; r < rows2D.length; r++) {
+    const row = rows2D[r] || [];
+    const kind = String(row[0] || "").trim().toUpperCase();
+    const id = String(row[1] || "").trim();
+    if (!kind || !id) continue;
+    if (kind === "THEME") {
+      themes.push(
+        normalizeThemeRecord(
+          {
+            id,
+            title: String(row[2] || "").trim(),
+            short: String(row[3] || "").trim(),
+            description: String(row[6] || "").trim(),
+            members: String(row[7] || "").split(",").map((m) => m.trim()).filter(Boolean)
+          },
+          themes.length
+        )
+      );
+    } else {
+      const norm = normalizeLinkRecord(
+        {
+          id,
+          a: String(row[2] || "").trim(),
+          b: String(row[3] || "").trim(),
+          type: String(row[4] || "irisan").trim(),
+          strength: Number(row[5]) || 2,
+          why: String(row[6] || "").trim(),
+          value: String(row[7] || "").trim(),
+          caution: String(row[8] || "").trim()
+        },
+        links.length
+      );
+      if (norm.a && norm.b && norm.a !== norm.b) links.push(norm);
+    }
+  }
+  return { links, themes };
+}
+
+function serializeSheetActivitiesRows(activities = [], employees = []) {
+  const header = ["ID", "Judul Kegiatan / Agenda", "Nomor ND", "Lokasi", "PIC", "Unit In Charge", "Tanggal", "Jam Mulai", "Durasi (Jam)", "Kategori Warna", "Catatan / Detail Kegiatan"];
+  const themeMap = { navy: "Utama", gold: "Eksternal", royal: "Internal" };
+  const rows = activities.map((a, idx) => {
+    const empNames = (a.picEmpIds || [])
+      .map((id) => employees.find((e) => String(e.id) === String(id))?.nama)
+      .filter(Boolean);
+    const picParts = [...empNames];
+    if (a.pic && !empNames.some((n) => n.toLowerCase() === String(a.pic).toLowerCase())) {
+      picParts.push(a.pic);
+    }
+    return [
+      String(a.externalId || `AGD-${String(idx + 1).padStart(2, "0")}`),
+      String(a.title || ""),
+      String(a.nomorNd || ""),
+      String(a.lokasi || ""),
+      picParts.join(", "),
+      String(a.unitInCharge || ""),
+      String(a.date || ""),
+      String(a.startTime || "09:00:00"),
+      String(Number((a.durationHours || 1).toFixed(2))),
+      themeMap[a.theme] || "Utama",
+      String(a.details || "")
+    ];
+  });
+  return [header, ...rows];
+}
+
+function serializeSheetLeadershipRows(leadershipAgenda = [], employees = []) {
+  const header = ["ID", "Judul Agenda", "Pimpinan", "Tanggal", "Jam Mulai", "Jam Selesai", "Peserta", "Lokasi / Tautan", "Warna Penanda"];
+  const colorName = (hex) => {
+    const h = String(hex || "").toUpperCase();
+    if (h === "#F7C600" || h === "#FACC15") return "DJP Gold";
+    if (h === "#1E3A7A") return "Royal Blue";
+    return "DJP Navy";
+  };
+  const rows = leadershipAgenda.map((l, idx) => {
+    const leaderObj = l.leaderEmpId ? employees.find((e) => String(e.id) === String(l.leaderEmpId)) : null;
+    const pesertaNames = (l.pesertaEmpIds || [])
+      .map((id) => employees.find((e) => String(e.id) === String(id))?.nama)
+      .filter(Boolean);
+    const finalPeserta = pesertaNames.length > 0 ? pesertaNames : (l.pesertaNames || []);
+    return [
+      String(l.externalId || `PMP-${String(idx + 1).padStart(2, "0")}`),
+      String(l.title || ""),
+      leaderObj ? leaderObj.nama : String(l.leaderName || ""),
+      String(l.date || ""),
+      String(l.startTime || "09:00:00"),
+      String(l.endTime || "11:00:00"),
+      finalPeserta.join(", "),
+      String(l.location || ""),
+      colorName(l.dotColor)
+    ];
+  });
+  return [header, ...rows];
+}
+
+function serializeSheetAttendanceRows(employees = [], attSummary = {}, extraAttendance = []) {
+  const header = ["No", "Nama Pegawai", "NIP", "Jabatan", "Unit Organisasi", "Status Kehadiran", "Kode / Keterangan Agenda"];
+  const agendaSet = new Set((attSummary.agendaEmpIds || []).map(String));
+  const dinasSet = new Set((attSummary.dinasEmpIds || []).map(String));
+  const cutiSet = new Set((attSummary.cutiEmpIds || []).map(String));
+  const extraMap = new Map();
+  (extraAttendance || []).forEach((ex) => {
+    (ex.empIds || []).forEach((eid) => extraMap.set(String(eid), ex.status || "Lainnya"));
+  });
+
+  const rows = employees.map((e, idx) => {
+    const eid = String(e.id);
+    let st = "Hadir di Ruangan";
+    let note = "";
+    if (agendaSet.has(eid)) {
+      st = "Agenda";
+      note = String(attSummary.agendaUnit || "");
+    } else if (dinasSet.has(eid)) {
+      st = "Dinas";
+    } else if (cutiSet.has(eid)) {
+      st = "Cuti";
+    } else if (extraMap.has(eid)) {
+      st = extraMap.get(eid);
+    }
+    return [
+      String(e.no || idx + 1),
+      String(e.nama || ""),
+      String(e.nip || ""),
+      String(e.jabatan || ""),
+      String(e.unit || ""),
+      st,
+      note
+    ];
+  });
+  return [header, ...rows];
+}
+
+function serializeSheetEmployeesRows(employees = []) {
+  const header = ["ID", "No", "Nama Lengkap", "NIP", "Kelompok Jabatan", "Jabatan", "Unit Organisasi", "Foto (Supabase URI)"];
+  const rows = employees.map((e, idx) => [
+    String(e.id || `emp-${idx + 1}`),
+    String(e.no || idx + 1),
+    String(e.nama || ""),
+    String(e.nip || ""),
+    String(e.kategori || "pegawai"),
+    String(e.jabatan || ""),
+    String(e.unit || ""),
+    String(e.foto || "")
+  ]);
+  return [header, ...rows];
+}
+
+function serializeSheetReportsRows(reports = []) {
+  const header = ["ID", "Judul Rapat", "Label Singkat", "Domain", "Status Sumber", "Tanggal Rapat", "Tanggal Laporan", "Pelapor", "Agenda Ref", "Ringkasan Eksekutif", "Temuan / Poin Tercatat", "Isu & Risiko", "Tindak Lanjut", "Sumber Dokumen", "Tags", "Metadata Tambahan JSON"];
+  const rows = reports.map((r) => [
+    String(r.id || ""),
+    String(r.title || ""),
+    String(r.short || ""),
+    String(r.domain || "operasional"),
+    String(r.status || "resume-diterima"),
+    String(r.meetingDate || ""),
+    String(r.reportDate || ""),
+    String(r.reporter || ""),
+    String(r.agendaRef || ""),
+    String(r.summary || ""),
+    (r.findings || []).join("\n"),
+    (r.issues || []).join("\n"),
+    (r.followup || []).join("\n"),
+    (r.sources || []).join("\n"),
+    (r.tags || []).join(", "),
+    JSON.stringify({
+      note: r.note || "",
+      sourceQuality: r.sourceQuality || "",
+      eventId: r.eventId || "",
+      reporterEmpId: r.reporterEmpId || "",
+      subissues: Array.isArray(r.subissues) ? r.subissues : []
+    })
+  ]);
+  return [header, ...rows];
+}
+
+function serializeSheetGraphRows(links = [], themes = []) {
+  const header = ["Jenis", "ID", "Node A / Judul Tema", "Node B / Label Singkat", "Tipe Relasi", "Strength", "Alasan / Deskripsi", "Nilai Analitis / Anggota Tema", "Batasan Epistemik (Caution)"];
+  const lRows = links.map((l) => [
+    "LINK",
+    String(l.id || ""),
+    String(l.a || ""),
+    String(l.b || ""),
+    String(l.kind || l.type || "irisan"),
+    String(l.strength || 2),
+    String(l.why || ""),
+    String(l.value || ""),
+    String(l.caution || "")
+  ]);
+  const tRows = themes.map((t) => [
+    "THEME",
+    String(t.id || ""),
+    String(t.title || ""),
+    String(t.short || ""),
+    "",
+    "",
+    String(t.description || ""),
+    (t.members || []).join(", "),
+    ""
+  ]);
+  return [header, ...lRows, ...tRows];
+}
+
+// =========================================================
+// SUPABASE STORAGE AUTHENTICATED PHOTO CLIENT (PRIVATE BUCKET)
+// =========================================================
+
+const SupabasePhotoClient = {
+  config: null,
+  adminAuth: null,
+  accessToken: "",
+  tokenExpiresAt: 0,
+  authInFlight: null,
+  blobCache: new Map(),
+  fetchInFlight: new Map(),
+
+  configure(supabaseCfg, adminAuth = null) {
+    this.config = supabaseCfg || null;
+    this.adminAuth = adminAuth || null;
+    this.accessToken = "";
+    this.tokenExpiresAt = 0;
+  },
+
+  clearAndRevokeAll() {
+    for (const blobUrl of this.blobCache.values()) {
+      try {
+        URL.revokeObjectURL(blobUrl);
+      } catch (e) {
+        // ignore
+      }
+    }
+    this.blobCache.clear();
+    this.fetchInFlight.clear();
+    this.config = null;
+    this.adminAuth = null;
+    this.accessToken = "";
+    this.tokenExpiresAt = 0;
+    this.authInFlight = null;
+  },
+
+  isReady() {
+    return Boolean(this.config && this.config.url && this.config.publishableKey);
+  },
+
+  parseSbUri(uri) {
+    const s = String(uri || "").trim();
+    if (!s.startsWith("sb://")) return null;
+    const rest = s.slice(5);
+    const slashIdx = rest.indexOf("/");
+    if (slashIdx <= 0) return null;
+    return {
+      bucket: rest.slice(0, slashIdx),
+      objectName: rest.slice(slashIdx + 1)
+    };
+  },
+
+  async getValidAccessToken(requireAdmin = false) {
+    if (!this.isReady()) throw new Error("Konfigurasi Supabase Storage belum aktif.");
+    if (requireAdmin && !this.adminAuth) {
+      throw new Error("Hanya Administrator yang memiliki izin unggah foto ke Supabase Storage.");
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (this.accessToken && this.tokenExpiresAt - 60 > nowSec) {
+      return this.accessToken;
+    }
+    if (this.authInFlight) return this.authInFlight;
+
+    const creds = this.adminAuth || this.config.viewerAuth;
+    if (!creds || !creds.email || !creds.password) {
+      throw new Error("Kredensial layanan Supabase belum tersedia.");
+    }
+
+    this.authInFlight = (async () => {
+      try {
+        const res = await fetch(`${this.config.url}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            apikey: this.config.publishableKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email: creds.email, password: creds.password })
+        });
+        if (!res.ok) {
+          throw new Error(`Autentikasi Supabase Storage gagal (${res.status})`);
+        }
+        const data = await res.json();
+        this.accessToken = data.access_token || "";
+        this.tokenExpiresAt = nowSec + (Number(data.expires_in) || 3600);
+        return this.accessToken;
+      } finally {
+        this.authInFlight = null;
+      }
+    })();
+    return this.authInFlight;
+  },
+
+  resolvePhotoSrc(fotoUri, fallbackSrc) {
+    const s = String(fotoUri || "").trim();
+    if (!s) return fallbackSrc;
+    if (!s.startsWith("sb://")) return s;
+    if (this.blobCache.has(s)) return this.blobCache.get(s);
+    this.ensureFetched(s);
+    return fallbackSrc;
+  },
+
+  async ensureFetched(sbUri) {
+    if (!this.isReady()) return null;
+    if (this.blobCache.has(sbUri)) return this.blobCache.get(sbUri);
+    if (this.fetchInFlight.has(sbUri)) return this.fetchInFlight.get(sbUri);
+
+    const parsed = this.parseSbUri(sbUri);
+    if (!parsed) return null;
+
+    const job = (async () => {
+      try {
+        const jwt = await this.getValidAccessToken(false);
+        const res = await fetch(
+          `${this.config.url}/storage/v1/object/authenticated/${encodeURIComponent(parsed.bucket)}/${parsed.objectName}`,
+          {
+            headers: {
+              apikey: this.config.publishableKey,
+              Authorization: `Bearer ${jwt}`
+            }
+          }
+        );
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        this.blobCache.set(sbUri, blobUrl);
+
+        if (typeof document !== "undefined") {
+          document.querySelectorAll("img[data-sb-photo]").forEach((img) => {
+            if (img.dataset.sbPhoto === sbUri) {
+              img.src = blobUrl;
+            }
+          });
+        }
+        return blobUrl;
+      } catch (e) {
+        return null;
+      } finally {
+        this.fetchInFlight.delete(sbUri);
+      }
+    })();
+
+    this.fetchInFlight.set(sbUri, job);
+    return job;
+  },
+
+  async uploadAvatarBlob(jpegBlob) {
+    const jwt = await this.getValidAccessToken(true);
+    const bucket = this.config.bucket || "supawps-avatars";
+    const randHex = Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    const objectName = `av-${randHex}.jpg`;
+
+    const res = await fetch(
+      `${this.config.url}/storage/v1/object/${encodeURIComponent(bucket)}/${objectName}`,
+      {
+        method: "POST",
+        headers: {
+          apikey: this.config.publishableKey,
+          Authorization: `Bearer ${jwt}`,
+          "Content-Type": jpegBlob.type || "image/jpeg",
+          "x-upsert": "true"
+        },
+        body: jpegBlob
+      }
+    );
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => "");
+      throw new Error(`Gagal mengunggah foto ke Supabase Storage (${res.status}): ${errTxt}`);
+    }
+    const sbUri = `sb://${bucket}/${objectName}`;
+    const localBlobUrl = URL.createObjectURL(jpegBlob);
+    this.blobCache.set(sbUri, localBlobUrl);
+    return sbUri;
+  }
+};
+
 // =========================================================
 // NORMALIZERS: MEETING REPORTS, SUB-ISSUES, LINKS & THEMES
 // =========================================================
@@ -1006,6 +1526,7 @@ const VaultSecurity = {
   role: null,
   activeDekBytes: null,
   activeDekKey: null,
+  adminSecrets: null,
   writeSeq: 0,
 
   b64ToBytes(b64) {
@@ -1047,7 +1568,7 @@ const VaultSecurity = {
     return JSON.parse(new TextDecoder().decode(plainBuf));
   },
 
-  hydrateRuntimeSecrets(secretPayload) {
+  hydrateRuntimeSecrets(secretPayload, adminSecrets = null) {
     if (!secretPayload || typeof secretPayload !== "object") return;
     rebuildRosterRuntimeIndexes(secretPayload.roster || []);
     if (secretPayload.pimpinanProfile) {
@@ -1067,9 +1588,16 @@ const VaultSecurity = {
     if (secretPayload.initialGraphPositions) {
       WPS_INITIAL_POSITIONS = secretPayload.initialGraphPositions;
     }
+    if (secretPayload.supabaseConfig) {
+      DEFAULT_SUPABASE_CONFIG = { ...DEFAULT_SUPABASE_CONFIG, ...secretPayload.supabaseConfig };
+      SupabasePhotoClient.configure(
+        DEFAULT_SUPABASE_CONFIG,
+        adminSecrets ? adminSecrets.supabaseAdminAuth || null : null
+      );
+    }
   },
 
-  async finishUnlockWithDek(dekB64, role, rememberDevice = null) {
+  async finishUnlockWithDek(dekB64, role, rememberDevice = null, adminSecrets = null) {
     const vault = typeof SUPAWPS_ENCRYPTED_VAULT !== "undefined" ? SUPAWPS_ENCRYPTED_VAULT : null;
     if (!vault || !vault.payload) {
       throw new Error("Berkas vault-data.js tidak ditemukan.");
@@ -1092,11 +1620,12 @@ const VaultSecurity = {
     this.activeDekBytes = dekBytes;
     this.activeDekKey = dekKey;
     this.role = role;
+    this.adminSecrets = role === "admin" ? (adminSecrets || null) : null;
     this.unlocked = true;
 
-    this.hydrateRuntimeSecrets(secretPayload);
+    this.hydrateRuntimeSecrets(secretPayload, this.adminSecrets);
 
-    const tokenStr = JSON.stringify({ dek: dekB64, role });
+    const tokenStr = JSON.stringify({ dek: dekB64, role, adminSecrets: this.adminSecrets });
     try {
       sessionStorage.setItem(VAULT_SESSION_KEY, tokenStr);
       if (rememberDevice === true) {
@@ -1119,26 +1648,31 @@ const VaultSecurity = {
     const vault = typeof SUPAWPS_ENCRYPTED_VAULT !== "undefined" ? SUPAWPS_ENCRYPTED_VAULT : null;
     if (!vault || !vault.slots) throw new Error("Vault terenkripsi belum termuat.");
 
-    // Always test Admin slot first so Admin passphrase unlocks both Admin & Viewer pages
+    let unwrappedAdmin = null;
     try {
-      const unwrappedAdmin = await this.tryUnwrapSlot(vault.slots.admin, cleanPass, vault.iterations);
-      return await this.finishUnlockWithDek(unwrappedAdmin.dek, "admin", rememberDevice);
+      unwrappedAdmin = await this.tryUnwrapSlot(vault.slots.admin, cleanPass, vault.iterations);
     } catch (e) {
-      // Try Viewer slot next
+      unwrappedAdmin = null;
+    }
+    if (unwrappedAdmin) {
+      return await this.finishUnlockWithDek(
+        unwrappedAdmin.dek,
+        "admin",
+        rememberDevice,
+        unwrappedAdmin.adminSecrets || null
+      );
     }
 
+    let unwrappedViewer = null;
     try {
-      const unwrappedViewer = await this.tryUnwrapSlot(vault.slots.viewer, cleanPass, vault.iterations);
-      if (requireAdmin) {
-        throw new Error("VIEWER_ROLE_ON_ADMIN");
-      }
-      return await this.finishUnlockWithDek(unwrappedViewer.dek, "viewer", rememberDevice);
+      unwrappedViewer = await this.tryUnwrapSlot(vault.slots.viewer, cleanPass, vault.iterations);
     } catch (e) {
-      if (e && e.message === "VIEWER_ROLE_ON_ADMIN") {
-        throw new Error("Passphrase ini khusus Layar Publik (Viewer). Masukkan Admin Passphrase untuk membuka halaman Administrator.");
-      }
       throw new Error("Passphrase tidak sesuai. Periksa huruf besar/kecil dan tanda hubung.");
     }
+    if (requireAdmin) {
+      throw new Error("Passphrase ini khusus Layar Publik (Viewer). Masukkan Admin Passphrase untuk membuka halaman Administrator.");
+    }
+    return await this.finishUnlockWithDek(unwrappedViewer.dek, "viewer", rememberDevice, null);
   },
 
   async tryResumeSession(requireAdmin = false) {
@@ -1153,7 +1687,7 @@ const VaultSecurity = {
       const parsed = JSON.parse(rawToken);
       if (!parsed || !parsed.dek || !parsed.role) return false;
       if (requireAdmin && parsed.role !== "admin") return false;
-      await this.finishUnlockWithDek(parsed.dek, parsed.role, null);
+      await this.finishUnlockWithDek(parsed.dek, parsed.role, null, parsed.adminSecrets || null);
       return true;
     } catch (e) {
       return false;
@@ -1212,6 +1746,8 @@ const VaultSecurity = {
     this.role = null;
     this.activeDekBytes = null;
     this.activeDekKey = null;
+    this.adminSecrets = null;
+    SupabasePhotoClient.clearAndRevokeAll();
     try {
       sessionStorage.removeItem(VAULT_SESSION_KEY);
       localStorage.removeItem(VAULT_TRUSTED_KEY);
@@ -1222,9 +1758,11 @@ const VaultSecurity = {
     DEFAULT_PIMPINAN_PROFILE = { employeeId: "", name: "Belum Diatur", nip: "", role: "Pimpinan Unit", photo: "", status: "Belum Diatur" };
     DEFAULT_GSHEET_ID = "";
     DEFAULT_GSHEET_URL = "";
-    DEFAULT_GSHEET_CONFIG = { ...DEFAULT_GSHEET_CONFIG, spreadsheetId: "", spreadsheetUrl: "" };
+    DEFAULT_GSHEET_CONFIG = { ...DEFAULT_GSHEET_CONFIG, spreadsheetId: "", spreadsheetUrl: "", appsScriptUrl: "" };
+    DEFAULT_SUPABASE_CONFIG = { url: "", publishableKey: "", bucket: "supawps-avatars", viewerAuth: null };
     INITIAL_GSHEET_SNAPSHOT = { activities: [], leadership: [], attendance: [] };
     WPS_MEETING_SEED = { reports: [], links: [], themes: [] };
+    MandorDB.dirtySections.clear();
     MandorDB.data = MandorDB.normalizeAll(null);
   },
 
@@ -1245,6 +1783,7 @@ const VaultSecurity = {
       pimpinanProfile: cur.pimpinanProfile,
       gsheetConfig: cur.gsheetConfig,
       gsheetSnapshot: INITIAL_GSHEET_SNAPSHOT,
+      supabaseConfig: DEFAULT_SUPABASE_CONFIG,
       meetingSeed: {
         reports: cur.reports,
         links: cur.links,
@@ -1260,14 +1799,14 @@ const VaultSecurity = {
       new TextEncoder().encode(JSON.stringify(payloadObj))
     );
 
-    const wrapSlot = async (passphrase, role) => {
+    const wrapSlot = async (passphrase, role, extraObj = {}) => {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const kek = await this.deriveKek(passphrase, salt, iterations, ["encrypt"]);
       const ctBuf = await crypto.subtle.encrypt(
         { name: "AES-GCM", iv },
         kek,
-        new TextEncoder().encode(JSON.stringify({ dek: newDekB64, role }))
+        new TextEncoder().encode(JSON.stringify({ dek: newDekB64, role, ...extraObj }))
       );
       return {
         salt: this.bytesToB64(salt),
@@ -1283,7 +1822,7 @@ const VaultSecurity = {
       cipher: "AES-256-GCM",
       slots: {
         viewer: await wrapSlot(newViewerPass, "viewer"),
-        admin: await wrapSlot(newAdminPass, "admin")
+        admin: await wrapSlot(newAdminPass, "admin", { adminSecrets: this.adminSecrets })
       },
       payload: {
         iv: this.bytesToB64(payloadIv),
@@ -1297,6 +1836,10 @@ const VaultSecurity = {
 
 const MandorDB = {
   data: null,
+  dirtySections: new Set(),
+  twoWayPushTimer: null,
+  twoWayPushInFlight: false,
+  onSyncStateChange: null,
 
   normalizeAll(raw) {
     const hadSummary = Boolean(raw && typeof raw.attendanceSummary === "object");
@@ -1330,6 +1873,20 @@ const MandorDB = {
       photo: String(rawProf.photo || ""),
       status: String(rawProf.status || "Belum Diatur")
     };
+
+    // Backfill Supabase sb:// avatar URIs onto matching employees if upgrading from non-photo roster
+    if (Array.isArray(DEFAULT_SAMPLE_EMPLOYEES) && DEFAULT_SAMPLE_EMPLOYEES.length > 0) {
+      employees.forEach((emp) => {
+        if (!emp.foto) {
+          const seedMatch = DEFAULT_SAMPLE_EMPLOYEES.find((s) => String(s.id) === String(emp.id));
+          if (seedMatch && seedMatch.foto) emp.foto = seedMatch.foto;
+        }
+      });
+      if (!prof.photo && prof.employeeId) {
+        const chiefMatch = employees.find((e) => String(e.id) === String(prof.employeeId));
+        if (chiefMatch && chiefMatch.foto) prof.photo = chiefMatch.foto;
+      }
+    }
 
     const attSummary = normalizeAttendanceSummary(raw?.attendanceSummary, raw?.attendance);
     if (
@@ -1427,13 +1984,21 @@ const MandorDB = {
     return this.data;
   },
 
-  save() {
+  save(changedSections = null) {
     this.data.rosterVersion = CURRENT_ROSTER_VERSION;
     this.data.intelVersion = CURRENT_INTEL_VERSION;
     this.data.gsheetVersion = CURRENT_GSHEET_VERSION;
     if (!VaultSecurity.unlocked) return;
     const serialized = JSON.stringify(this.data);
     VaultSecurity.persistEncryptedState(serialized);
+
+    if (changedSections && VaultSecurity.role === "admin") {
+      const list = Array.isArray(changedSections) ? changedSections : [changedSections];
+      list.filter(Boolean).forEach((sec) => this.dirtySections.add(sec));
+      if (this.data.gsheetConfig?.appsScriptUrl && this.data.gsheetConfig?.twoWayAutoPush !== false) {
+        this.scheduleTwoWaySheetPush();
+      }
+    }
   },
 
   resetToEmpty() {
@@ -1527,7 +2092,7 @@ const MandorDB = {
       this.data.employees.length
     );
     this.data.employees.push(newEmp);
-    this.save();
+    this.save(["employees", "attendance"]);
     return newEmp;
   },
 
@@ -1547,7 +2112,7 @@ const MandorDB = {
       this.data.pimpinanProfile.photo = savedEmp.foto;
     }
 
-    this.save();
+    this.save(["employees", "attendance"]);
     return savedEmp;
   },
 
@@ -1557,23 +2122,23 @@ const MandorDB = {
     if (String(this.data.pimpinanProfile.employeeId) === targetId) {
       this.data.pimpinanProfile.employeeId = "";
     }
-    this.save();
+    this.save(["employees", "attendance"]);
   },
 
   clearAllEmployees() {
     this.data.employees = [];
-    this.save();
+    this.save(["employees"]);
   },
 
   seedSampleEmployees() {
     this.data.employees = DEFAULT_SAMPLE_EMPLOYEES.map((e, i) => normalizeEmployeeRecord(e, i));
-    this.save();
+    this.save(["employees"]);
   },
 
   // --- CRUD: Profil Pimpinan ---
   updatePimpinanProfile(profile) {
     this.data.pimpinanProfile = { ...this.data.pimpinanProfile, ...profile };
-    this.save();
+    this.save(["attendance"]);
   },
 
   // --- CRUD: Daftar Hadir Pegawai ---
@@ -1582,7 +2147,7 @@ const MandorDB = {
       ...this.data.attendanceSummary,
       ...summaryPayload
     });
-    this.save();
+    this.save(["attendance"]);
     return this.data.attendanceSummary;
   },
 
@@ -1596,13 +2161,13 @@ const MandorDB = {
       color: item.color || "#64748B"
     };
     this.data.extraAttendance.push(newItem);
-    this.save();
+    this.save(["attendance"]);
     return newItem;
   },
 
   deleteExtraAttendance(id) {
     this.data.extraAttendance = this.data.extraAttendance.filter(x => x.id !== Number(id));
-    this.save();
+    this.save(["attendance"]);
   },
 
   // --- CRUD: Agenda Pimpinan (+ Peserta) ---
@@ -1612,7 +2177,7 @@ const MandorDB = {
       this.data.leadershipAgenda.length
     );
     this.data.leadershipAgenda.push(newItem);
-    this.save();
+    this.save(["leadership"]);
     return newItem;
   },
 
@@ -1623,13 +2188,13 @@ const MandorDB = {
         { ...this.data.leadershipAgenda[idx], ...updated, id: Number(id) },
         idx
       );
-      this.save();
+      this.save(["leadership"]);
     }
   },
 
   deleteLeadership(id) {
     this.data.leadershipAgenda = this.data.leadershipAgenda.filter(x => x.id !== Number(id));
-    this.save();
+    this.save(["leadership"]);
   },
 
   // --- CRUD: Update Kegiatan & Agenda Hari Ini ---
@@ -1640,7 +2205,7 @@ const MandorDB = {
       this.data.activities.length
     );
     this.data.activities.push(newItem);
-    this.save();
+    this.save(["activities"]);
     return newItem;
   },
 
@@ -1651,13 +2216,13 @@ const MandorDB = {
         { ...this.data.activities[idx], ...updated, id: Number(id) },
         idx
       );
-      this.save();
+      this.save(["activities"]);
     }
   },
 
   deleteActivity(id) {
     this.data.activities = this.data.activities.filter(x => x.id !== Number(id));
-    this.save();
+    this.save(["activities"]);
   },
 
   // =========================================================
@@ -1731,7 +2296,7 @@ const MandorDB = {
       });
     }
 
-    this.save();
+    this.save(["reports", "graph"]);
     return newRep;
   },
 
@@ -1772,7 +2337,7 @@ const MandorDB = {
       });
     }
 
-    this.save();
+    this.save(["reports", "graph"]);
     return saved;
   },
 
@@ -1787,7 +2352,7 @@ const MandorDB = {
     if (this.data.customGraphPositions) {
       delete this.data.customGraphPositions[target];
     }
-    this.save();
+    this.save(["reports", "graph"]);
   },
 
   // =========================================================
@@ -1807,7 +2372,7 @@ const MandorDB = {
     const newLink = normalizeLinkRecord({ ...payload, id: nextId }, this.data.links.length);
     if (!newLink.a || !newLink.b || newLink.a === newLink.b) return null;
     this.data.links.push(newLink);
-    if (persist) this.save();
+    if (persist) this.save(["graph"]);
     return newLink;
   },
 
@@ -1817,13 +2382,13 @@ const MandorDB = {
     const merged = normalizeLinkRecord({ ...this.data.links[idx], ...updated, id: String(linkId) }, idx);
     if (!merged.a || !merged.b || merged.a === merged.b) return null;
     this.data.links[idx] = merged;
-    this.save();
+    this.save(["graph"]);
     return merged;
   },
 
   deleteLink(linkId) {
     this.data.links = this.data.links.filter(l => String(l.id) !== String(linkId));
-    this.save();
+    this.save(["graph"]);
   },
 
   getThemeById(themeId) {
@@ -1841,7 +2406,7 @@ const MandorDB = {
         theme.members = (theme.members || []).filter(m => m !== target);
       }
     });
-    if (persist) this.save();
+    if (persist) this.save(["graph"]);
   },
 
   saveTheme(payload) {
@@ -1849,7 +2414,7 @@ const MandorDB = {
       const idx = this.data.themes.findIndex(t => t.id === payload.id);
       if (idx !== -1) {
         this.data.themes[idx] = normalizeThemeRecord({ ...this.data.themes[idx], ...payload }, idx);
-        this.save();
+        this.save(["graph"]);
         return this.data.themes[idx];
       }
     }
@@ -1860,13 +2425,13 @@ const MandorDB = {
     const nextId = `T${String(maxNum + 1).padStart(2, "0")}`;
     const created = normalizeThemeRecord({ ...payload, id: nextId }, this.data.themes.length);
     this.data.themes.push(created);
-    this.save();
+    this.save(["graph"]);
     return created;
   },
 
   deleteTheme(themeId) {
     this.data.themes = this.data.themes.filter(t => String(t.id) !== String(themeId));
-    this.save();
+    this.save(["graph"]);
   },
 
   saveGraphNodePosition(repId, x, y) {
@@ -1881,7 +2446,7 @@ const MandorDB = {
   },
 
   // =========================================================
-  // GOOGLE SHEETS LIVE CONFIGURATION & SYNC ENGINE
+  // GOOGLE SHEETS LIVE CONFIGURATION & 2-WAY SYNC ENGINE (6 TABS)
   // =========================================================
 
   updateGSheetConfig(patch) {
@@ -1891,6 +2456,118 @@ const MandorDB = {
     });
     this.save();
     return this.data.gsheetConfig;
+  },
+
+  scheduleTwoWaySheetPush() {
+    if (this.twoWayPushTimer) clearTimeout(this.twoWayPushTimer);
+    this.twoWayPushTimer = setTimeout(() => {
+      this.pushSectionsToGoogleSheet();
+    }, 650);
+  },
+
+  async pushSectionsToGoogleSheet(forceAll = false) {
+    const cfg = normalizeGSheetConfig(this.data.gsheetConfig || DEFAULT_GSHEET_CONFIG);
+    if (!cfg.appsScriptUrl) {
+      if (forceAll) {
+        throw new Error("Tempelkan URL Web App Google Apps Script terlebih dahulu untuk menulis 2-arah ke Google Sheet.");
+      }
+      return null;
+    }
+    const writeToken = VaultSecurity.adminSecrets?.appsScriptWriteToken || "";
+    if (!writeToken) {
+      throw new Error("Sesi ini tidak memiliki token tulis Administrator.");
+    }
+    const sections = forceAll
+      ? ["activities", "leadership", "attendance", "employees", "reports", "graph"]
+      : Array.from(this.dirtySections);
+    if (sections.length === 0 || this.twoWayPushInFlight) return null;
+
+    this.twoWayPushInFlight = true;
+    if (typeof this.onSyncStateChange === "function") {
+      this.onSyncStateChange("pushing", "⏳ Menyimpan ke Google Sheet...");
+    }
+
+    try {
+      const d = this.data;
+      const tabsPayload = {};
+      if (sections.includes("activities")) {
+        tabsPayload[cfg.sheetTabActivities] = {
+          mode: "full",
+          rows: serializeSheetActivitiesRows(d.activities, d.employees)
+        };
+      }
+      if (sections.includes("leadership")) {
+        tabsPayload[cfg.sheetTabLeadership] = {
+          mode: "full",
+          rows: serializeSheetLeadershipRows(d.leadershipAgenda, d.employees)
+        };
+      }
+      if (sections.includes("attendance")) {
+        tabsPayload[cfg.sheetTabAttendance] = {
+          mode: "cols",
+          colCount: 7,
+          rows: serializeSheetAttendanceRows(d.employees, d.attendanceSummary, d.extraAttendance)
+        };
+      }
+      if (sections.includes("employees")) {
+        tabsPayload[cfg.sheetTabEmployees] = {
+          mode: "full",
+          rows: serializeSheetEmployeesRows(d.employees)
+        };
+      }
+      if (sections.includes("reports")) {
+        tabsPayload[cfg.sheetTabReports] = {
+          mode: "full",
+          rows: serializeSheetReportsRows(d.reports)
+        };
+      }
+      if (sections.includes("graph")) {
+        tabsPayload[cfg.sheetTabGraph] = {
+          mode: "full",
+          rows: serializeSheetGraphRows(d.links, d.themes)
+        };
+      }
+
+      // Use text/plain CORS simple request so Google Apps Script executes doPost without OPTIONS preflight failure
+      const res = await fetch(cfg.appsScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "writeTabs",
+          writeToken,
+          tabs: tabsPayload
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json || !json.ok) {
+        throw new Error(json?.error || "Respon Apps Script gagal");
+      }
+
+      sections.forEach((s) => this.dirtySections.delete(s));
+      const now = new Date();
+      const stamp = `${getLocalISODate(now)} ${secondsToHMS(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds())}`;
+      this.data.gsheetConfig.lastSyncAt = stamp;
+      this.data.gsheetConfig.lastSyncStatus = "ok";
+      this.data.gsheetConfig.lastSyncMessage = `✓ Tercatat 2-Arah ke Google Sheet (${sections.length} modul)`;
+      this.save();
+
+      if (typeof this.onSyncStateChange === "function") {
+        this.onSyncStateChange("ok", this.data.gsheetConfig.lastSyncMessage);
+      }
+      return json;
+    } catch (err) {
+      if (typeof this.onSyncStateChange === "function") {
+        this.onSyncStateChange("warn", `Gagal push 2-arah: ${err.message}`);
+      }
+      if (forceAll) throw err;
+      return null;
+    } finally {
+      this.twoWayPushInFlight = false;
+      if (this.dirtySections.size > 0 && cfg.appsScriptUrl) {
+        this.scheduleTwoWaySheetPush();
+      }
+    }
   },
 
   async syncFromGoogleSheet(overrideCfg = null) {
@@ -1904,60 +2581,97 @@ const MandorDB = {
       throw new Error("Masukkan URL atau ID Google Spreadsheet terlebih dahulu.");
     }
 
-    const employees = this.data.employees || [];
+    // Flush any pending 2-way writes first if Apps Script is active
+    if (cfg.appsScriptUrl && this.dirtySections.size > 0 && VaultSecurity.role === "admin") {
+      await this.pushSectionsToGoogleSheet(false);
+    }
+
     const syncedParts = [];
 
-    if (cfg.appsScriptUrl) {
-      const res = await fetch(`${cfg.appsScriptUrl}${cfg.appsScriptUrl.includes("?") ? "&" : "?"}_ts=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`Apps Script HTTP ${res.status}`);
-      const payload = await res.json();
-      if (cfg.syncActivities && Array.isArray(payload.activities)) {
-        this.data.activities = parseSheetActivitiesRows(payload.activities, employees, this.data.activities);
+    const applyTabRows = (sec, rows) => {
+      if (this.dirtySections.has(sec)) return; // Protect unsent local edits!
+      if (sec === "employees" && Array.isArray(rows) && rows.length >= 2) {
+        const parsedEmps = parseSheetEmployeesRows(rows, this.data.employees);
+        if (parsedEmps.length > 0) {
+          this.data.employees = parsedEmps;
+          const chief = parsedEmps.find((e) => e.kategori === "pimpinan");
+          if (chief) {
+            this.data.pimpinanProfile.employeeId = chief.id;
+            this.data.pimpinanProfile.name = chief.nama;
+            this.data.pimpinanProfile.nip = chief.nip;
+            this.data.pimpinanProfile.role = chief.unit ? `${chief.jabatan} • ${chief.unit}` : chief.jabatan;
+            this.data.pimpinanProfile.photo = chief.foto || this.data.pimpinanProfile.photo;
+          }
+          syncedParts.push(`${parsedEmps.length} Pegawai`);
+        }
+      } else if (sec === "activities" && Array.isArray(rows)) {
+        this.data.activities = parseSheetActivitiesRows(rows, this.data.employees, this.data.activities);
         syncedParts.push(`${this.data.activities.length} Agenda`);
-      }
-      if (cfg.syncLeadership && Array.isArray(payload.leadership)) {
-        this.data.leadershipAgenda = parseSheetLeadershipRows(payload.leadership, employees, this.data.leadershipAgenda);
-        syncedParts.push(`${this.data.leadershipAgenda.length} Agenda Pimpinan`);
-      }
-      if (cfg.syncAttendance && Array.isArray(payload.attendance)) {
-        const att = parseSheetAttendanceRows(payload.attendance, employees);
+      } else if (sec === "leadership" && Array.isArray(rows)) {
+        this.data.leadershipAgenda = parseSheetLeadershipRows(rows, this.data.employees, this.data.leadershipAgenda);
+        syncedParts.push(`${this.data.leadershipAgenda.length} Pimpinan`);
+      } else if (sec === "attendance" && Array.isArray(rows)) {
+        const att = parseSheetAttendanceRows(rows, this.data.employees);
         if (att) {
           this.data.attendanceSummary = att.attendanceSummary;
           this.data.extraAttendance = att.extraAttendance;
           if (att.chiefStatus) this.data.pimpinanProfile.status = att.chiefStatus;
-          syncedParts.push("Daftar Hadir");
+          syncedParts.push("Kehadiran");
+        }
+      } else if (sec === "reports" && Array.isArray(rows) && rows.length >= 2) {
+        const parsedReps = parseSheetReportsRows(rows, this.data.employees, this.data.reports);
+        if (parsedReps.length > 0) {
+          this.data.reports = parsedReps;
+          syncedParts.push(`${parsedReps.length} Rapat`);
+        }
+      } else if (sec === "graph" && Array.isArray(rows) && rows.length >= 2) {
+        const g = parseSheetGraphRows(rows);
+        if (g && (g.links.length > 0 || g.themes.length > 0)) {
+          if (g.links.length > 0) this.data.links = g.links;
+          if (g.themes.length > 0) this.data.themes = g.themes;
+          syncedParts.push(`${this.data.links.length} Relasi`);
         }
       }
+    };
+
+    if (cfg.appsScriptUrl) {
+      const sep = cfg.appsScriptUrl.includes("?") ? "&" : "?";
+      const readKeyParam = cfg.appsScriptReadToken ? `key=${encodeURIComponent(cfg.appsScriptReadToken)}&` : "";
+      const res = await fetch(`${cfg.appsScriptUrl}${sep}${readKeyParam}_ts=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`Apps Script HTTP ${res.status}`);
+      const payload = await res.json();
+      if (payload && payload.error) throw new Error(payload.error);
+      if (cfg.syncEmployees && payload.employees) applyTabRows("employees", payload.employees);
+      if (cfg.syncActivities && payload.activities) applyTabRows("activities", payload.activities);
+      if (cfg.syncLeadership && payload.leadership) applyTabRows("leadership", payload.leadership);
+      if (cfg.syncAttendance && payload.attendance) applyTabRows("attendance", payload.attendance);
+      if (cfg.syncReports && payload.reports) applyTabRows("reports", payload.reports);
+      if (cfg.syncGraph && payload.graph) applyTabRows("graph", payload.graph);
     } else {
+      // Load employees first so subsequent parsers resolve the latest employee roster
+      if (cfg.syncEmployees) {
+        try {
+          const empRows = await fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabEmployees);
+          applyTabRows("employees", empRows);
+        } catch (e) {
+          // Optional tab fallback
+        }
+      }
       const jobs = [];
       if (cfg.syncActivities) {
-        jobs.push(
-          fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabActivities).then((rows) => {
-            this.data.activities = parseSheetActivitiesRows(rows, employees, this.data.activities);
-            syncedParts.push(`${this.data.activities.length} Agenda`);
-          })
-        );
+        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabActivities).then((r) => applyTabRows("activities", r)));
       }
       if (cfg.syncLeadership) {
-        jobs.push(
-          fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabLeadership).then((rows) => {
-            this.data.leadershipAgenda = parseSheetLeadershipRows(rows, employees, this.data.leadershipAgenda);
-            syncedParts.push(`${this.data.leadershipAgenda.length} Agenda Pimpinan`);
-          })
-        );
+        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabLeadership).then((r) => applyTabRows("leadership", r)));
       }
       if (cfg.syncAttendance) {
-        jobs.push(
-          fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabAttendance).then((rows) => {
-            const att = parseSheetAttendanceRows(rows, employees);
-            if (att) {
-              this.data.attendanceSummary = att.attendanceSummary;
-              this.data.extraAttendance = att.extraAttendance;
-              if (att.chiefStatus) this.data.pimpinanProfile.status = att.chiefStatus;
-              syncedParts.push("Daftar Hadir");
-            }
-          })
-        );
+        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabAttendance).then((r) => applyTabRows("attendance", r)));
+      }
+      if (cfg.syncReports) {
+        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabReports).then((r) => applyTabRows("reports", r)).catch(() => {}));
+      }
+      if (cfg.syncGraph) {
+        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabGraph).then((r) => applyTabRows("graph", r)).catch(() => {}));
       }
       await Promise.all(jobs);
     }
