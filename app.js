@@ -151,8 +151,7 @@ function getInitials(name) {
     .join("");
 }
 
-function getEmployeeAvatarSrc(emp) {
-  if (emp && emp.foto) return emp.foto;
+function buildFallbackAvatarSrc(emp) {
   if (typeof makeDefaultEmployeeAvatar === "function") {
     return makeDefaultEmployeeAvatar(emp?.nama || "PG", emp?.kategori || "pegawai", Math.max(0, (Number(emp?.no) || 1) - 1));
   }
@@ -160,6 +159,22 @@ function getEmployeeAvatarSrc(emp) {
   if (emp?.kategori === "pimpinan") return makeAvatarSVGDataURI(initials, "#0C234B", "#FACC15");
   if (emp?.kategori === "kasi") return makeAvatarSVGDataURI(initials, "#1E3A7A", "#FEF08A");
   return makeAvatarSVGDataURI(initials, "#EEF2FF", "#152852");
+}
+
+function getEmployeeAvatarSrc(emp) {
+  const fallback = buildFallbackAvatarSrc(emp);
+  if (emp && emp.foto) {
+    if (typeof SupabasePhotoClient !== "undefined") {
+      return SupabasePhotoClient.resolvePhotoSrc(emp.foto, fallback);
+    }
+    return emp.foto;
+  }
+  return fallback;
+}
+
+function sbPhotoAttr(fotoUri) {
+  const s = String(fotoUri || "").trim();
+  return s.startsWith("sb://") ? `data-sb-photo="${escapeHTML(s)}"` : "";
 }
 
 function formatShortUnit(unit = "") {
@@ -188,6 +203,51 @@ function escapeHTML(str) {
  * Kompres & crop persegi otomatis foto yang diunggah (maks 256x256 JPEG)
  * agar tajam di avatar dan hemat kuota LocalStorage.
  */
+function processImageFileToJPEGBlob(file, size = 320) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("File bukan gambar yang valid."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Gagal membaca file gambar."));
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Format gambar tidak didukung."));
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = Math.floor((img.width - side) / 2);
+        const sy = Math.floor(Math.max(0, (img.height - side) * 0.18));
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error("Gagal mengonversi foto."));
+          },
+          "image/jpeg",
+          0.86
+        );
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadOrEncodeEmployeePhoto(file) {
+  if (typeof SupabasePhotoClient !== "undefined" && SupabasePhotoClient.isReady() && VaultSecurity.role === "admin") {
+    const jpegBlob = await processImageFileToJPEGBlob(file, 320);
+    return await SupabasePhotoClient.uploadAvatarBlob(jpegBlob);
+  }
+  return await processImageFileToDataURL(file, 256);
+}
+
 function processImageFileToDataURL(file, size = 256) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith("image/")) {
@@ -463,7 +523,7 @@ function renderSelectedEmployeeChips(containerId, empIds, removeCallbackName) {
     const avatarSrc = getEmployeeAvatarSrc(emp || { nama: label });
     return `
       <span class="inline-flex items-center gap-1.5 bg-white border border-slate-300 rounded-full pl-1 pr-2 py-0.5 text-xs font-bold text-[#152852] shadow-2xs">
-        <img src="${avatarSrc}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />
+        <img src="${avatarSrc}" ${sbPhotoAttr(emp?.foto)} alt="" class="w-4 h-4 rounded-full object-cover shrink-0" />
         <span class="truncate max-w-[130px]">${escapeHTML(label)}</span>
         <button type="button" onclick="${removeCallbackName}('${escapeHTML(id)}')" class="text-rose-500 hover:text-rose-700 font-extrabold leading-none ml-0.5">✕</button>
       </span>
@@ -689,7 +749,7 @@ function renderEmployeeDirectory() {
         class="group bg-[#F3F5F9] border border-[#E2E8F0] rounded-2xl p-5 flex flex-col items-center text-center gap-3 cursor-pointer hover:bg-[#EEF2FF]/65 hover:border-[#0C234B] hover:shadow-md transition-all">
         <div class="relative">
           <div class="w-20 h-20 rounded-full overflow-hidden bg-[#EEF2FF] shrink-0 flex items-center justify-center ${photoRing}">
-            <img src="${avatarSrc}" alt="${escapeHTML(emp.nama)}" class="w-full h-full object-cover" />
+            <img src="${avatarSrc}" ${sbPhotoAttr(emp.foto)} alt="${escapeHTML(emp.nama)}" class="w-full h-full object-cover" />
           </div>
           ${admin ? `
             <button type="button" onclick="triggerQuickPhotoUpload(event, '${escapeHTML(emp.id)}')" title="Ubah Foto ${escapeHTML(emp.nama)}"
@@ -732,8 +792,11 @@ function openEmployeeViewModal(empId) {
   document.getElementById("emp-modal-title").textContent = "Profil Pegawai";
   document.getElementById("emp-modal-subtitle").textContent = "Detail data kepegawaian Subdit Pengawasan Strategis";
 
-  document.getElementById("emp-detail-photo").src = getEmployeeAvatarSrc(emp);
-  document.getElementById("emp-detail-photo").alt = emp.nama;
+  const detailImg = document.getElementById("emp-detail-photo");
+  detailImg.src = getEmployeeAvatarSrc(emp);
+  detailImg.alt = emp.nama;
+  if (emp.foto && String(emp.foto).startsWith("sb://")) detailImg.dataset.sbPhoto = emp.foto;
+  else delete detailImg.dataset.sbPhoto;
   document.getElementById("emp-detail-tier").textContent = getTierLabel(emp.kategori);
   document.getElementById("emp-detail-nama").textContent = emp.nama;
   document.getElementById("emp-detail-jabatan").textContent = emp.jabatan;
@@ -787,11 +850,14 @@ function openEmployeeFormModal(mode = "add", empId = null) {
 function refreshEmpFormPhotoPreview() {
   const previewImg = document.getElementById("emp-form-photo-preview");
   if (!previewImg) return;
+  const tempNama = document.getElementById("emp-field-nama")?.value || "PG";
+  const tempKat = document.getElementById("emp-field-kategori")?.value || "pegawai";
   if (pendingEmpPhotoDataUrl) {
-    previewImg.src = pendingEmpPhotoDataUrl;
+    previewImg.src = getEmployeeAvatarSrc({ nama: tempNama, kategori: tempKat, foto: pendingEmpPhotoDataUrl });
+    if (String(pendingEmpPhotoDataUrl).startsWith("sb://")) previewImg.dataset.sbPhoto = pendingEmpPhotoDataUrl;
+    else delete previewImg.dataset.sbPhoto;
   } else {
-    const tempNama = document.getElementById("emp-field-nama")?.value || "PG";
-    const tempKat = document.getElementById("emp-field-kategori")?.value || "pegawai";
+    delete previewImg.dataset.sbPhoto;
     previewImg.src = getEmployeeAvatarSrc({ nama: tempNama, kategori: tempKat, foto: "" });
   }
 }
@@ -996,7 +1062,8 @@ function renderLeadership(todayISO, nowSec) {
   const avatarBox = document.getElementById("pimpinan-avatar-box");
   if (avatarBox) {
     if (displayPhoto) {
-      avatarBox.innerHTML = `<img src="${displayPhoto}" alt="${escapeHTML(displayName)}" class="w-9 h-9 rounded-full object-cover border-2 border-[#F7C600]" />`;
+      const resolvedChiefSrc = getEmployeeAvatarSrc({ nama: displayName, kategori: "pimpinan", foto: displayPhoto });
+      avatarBox.innerHTML = `<img src="${resolvedChiefSrc}" ${sbPhotoAttr(displayPhoto)} alt="${escapeHTML(displayName)}" class="w-9 h-9 rounded-full object-cover border-2 border-[#F7C600]" />`;
     } else {
       avatarBox.innerHTML = `<div class="w-9 h-9 rounded-full bg-[#152852] text-[#F7C600] font-extrabold text-xs flex items-center justify-center">${escapeHTML(getInitials(displayName))}</div>`;
     }
@@ -1052,7 +1119,7 @@ function renderLeadership(todayISO, nowSec) {
         <div class="mt-1.5 pt-1 border-t border-slate-200/70 flex items-center gap-1.5 min-w-0">
           <div class="flex -space-x-1.5 shrink-0">
             ${pesertaObjs.slice(0, 4).map(p => `
-              <img src="${getEmployeeAvatarSrc(p)}" alt="${escapeHTML(p.nama)}" title="${escapeHTML(p.nama)}" class="w-4 h-4 rounded-full object-cover ring-1 ring-white" />
+              <img src="${getEmployeeAvatarSrc(p)}" ${sbPhotoAttr(p.foto)} alt="${escapeHTML(p.nama)}" title="${escapeHTML(p.nama)}" class="w-4 h-4 rounded-full object-cover ring-1 ring-white" />
             `).join("")}
           </div>
           <span class="text-[10px] font-semibold text-[#1E3A8A] truncate" title="Peserta: ${escapeHTML(pesertaDisplayNames.join(", "))}">
@@ -1193,7 +1260,7 @@ function renderTodayFeed(todayISO, nowSec) {
             ${picObjs.length > 0 ? `
               <div class="flex -space-x-1.5 shrink-0">
                 ${picObjs.slice(0, 3).map(p => `
-                  <img src="${getEmployeeAvatarSrc(p)}" alt="${escapeHTML(p.nama)}" title="${escapeHTML(p.nama)}" class="w-4 h-4 rounded-full object-cover ring-1 ring-white" />
+                  <img src="${getEmployeeAvatarSrc(p)}" ${sbPhotoAttr(p.foto)} alt="${escapeHTML(p.nama)}" title="${escapeHTML(p.nama)}" class="w-4 h-4 rounded-full object-cover ring-1 ring-white" />
                 `).join("")}
               </div>
             ` : `<span class="shrink-0">👤</span>`}
@@ -1870,22 +1937,29 @@ function initEmployeeDirectoryBindings() {
     });
   }
 
-  // Quick photo upload directly from card OR detail modal
+  // Quick photo upload directly from card OR detail modal (Uploads straight to Supabase Storage!)
   const quickPhotoInput = document.getElementById("quick-photo-input");
   if (quickPhotoInput) {
     quickPhotoInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file || !quickPhotoTargetEmpId) return;
+      const badge = document.getElementById("header-subtext");
+      if (badge) badge.textContent = "⏳ Mengunggah foto ke Supabase Storage...";
       try {
-        const dataUrl = await processImageFileToDataURL(file, 256);
-        MandorDB.updateEmployee(quickPhotoTargetEmpId, { foto: dataUrl });
+        const photoUri = await uploadOrEncodeEmployeePhoto(file);
+        MandorDB.updateEmployee(quickPhotoTargetEmpId, { foto: photoUri });
         if (selectedEmployeeId === quickPhotoTargetEmpId) {
           const updated = MandorDB.getEmployeeById(quickPhotoTargetEmpId);
-          if (updated) document.getElementById("emp-detail-photo").src = getEmployeeAvatarSrc(updated);
+          if (updated) {
+            const dImg = document.getElementById("emp-detail-photo");
+            dImg.src = getEmployeeAvatarSrc(updated);
+            if (String(updated.foto).startsWith("sb://")) dImg.dataset.sbPhoto = updated.foto;
+          }
         }
         renderAll();
       } catch (err) {
         alert(err.message);
+        renderHeaderStatus();
       }
       e.target.value = "";
     });
@@ -1935,7 +2009,7 @@ function initEmployeeDirectoryBindings() {
       const file = e.target.files[0];
       if (!file) return;
       try {
-        pendingEmpPhotoDataUrl = await processImageFileToDataURL(file, 256);
+        pendingEmpPhotoDataUrl = await uploadOrEncodeEmployeePhoto(file);
         refreshEmpFormPhotoPreview();
       } catch (err) {
         alert(err.message);
@@ -2275,21 +2349,92 @@ function initAdminFormBindings() {
 // GOOGLE SHEETS AUTO-SYNC CONTROLLER & MODAL HANDLERS
 // =========================================================
 
-const SAMPLE_APPS_SCRIPT_CODE = `function doGet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const readTab = (name) => {
-    const sh = ss.getSheetByName(name);
-    return sh ? sh.getDataRange().getDisplayValues() : [];
-  };
-  const payload = {
-    activities: readTab("Agenda Hari Ini"),
-    leadership: readTab("Agenda Pimpinan"),
-    attendance: readTab("Daftar Hadir Pegawai")
-  };
+function buildTwoWayAppsScriptCode() {
+  const readKey = MandorDB.data?.gsheetConfig?.appsScriptReadToken || "";
+  const writeKey = VaultSecurity.adminSecrets?.appsScriptWriteToken || "";
+  return `/**
+ * Google Apps Script 2-Way Bridge — Dashboard Operasional SUPAWPS
+ * 1. Buka Google Sheet -> Extensions -> Apps Script -> Tempel seluruh kode ini.
+ * 2. Klik Deploy -> New deployment -> Select type: Web app
+ *    - Execute as: Me
+ *    - Who has access: Anyone
+ * 3. Salin Web App URL (.../exec) lalu tempel ke menu "Google Sheet Sync" di admin.html.
+ */
+const READ_TOKEN = ${JSON.stringify(readKey)};
+const WRITE_TOKEN = ${JSON.stringify(writeKey)};
+
+function jsonOut(obj) {
   return ContentService
-    .createTextOutput(JSON.stringify(payload))
+    .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function readTabDisplay(ss, name) {
+  const sh = ss.getSheetByName(name);
+  return sh ? sh.getDataRange().getDisplayValues() : [];
+}
+
+function doGet(e) {
+  const key = (e && e.parameter && e.parameter.key) || "";
+  if (READ_TOKEN && key !== READ_TOKEN && key !== WRITE_TOKEN) {
+    return jsonOut({ ok: false, error: "Token baca tidak sesuai." });
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  return jsonOut({
+    ok: true,
+    activities: readTabDisplay(ss, "Agenda Hari Ini"),
+    leadership: readTabDisplay(ss, "Agenda Pimpinan"),
+    attendance: readTabDisplay(ss, "Daftar Hadir Pegawai"),
+    employees: readTabDisplay(ss, "Daftar Pegawai"),
+    reports: readTabDisplay(ss, "Riwayat Rapat"),
+    graph: readTabDisplay(ss, "Linkage Graph")
+  });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if (!WRITE_TOKEN || body.writeToken !== WRITE_TOKEN) {
+      return jsonOut({ ok: false, error: "Token tulis Administrator tidak valid." });
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tabs = body.tabs || {};
+    const updated = [];
+
+    Object.keys(tabs).forEach(function (tabName) {
+      const spec = tabs[tabName];
+      if (!spec || !Array.isArray(spec.rows) || spec.rows.length === 0) return;
+      let sh = ss.getSheetByName(tabName);
+      if (!sh) sh = ss.insertSheet(tabName);
+
+      const rows = spec.rows;
+      const numCols = spec.mode === "cols" ? (Number(spec.colCount) || rows[0].length) : rows[0].length;
+      if (spec.mode === "cols") {
+        // Hanya bersihkan kolom data A..G agar rumus ringkasan di kolom I..J tetap utuh!
+        sh.getRange(1, 1, Math.max(sh.getLastRow(), rows.length + 1), numCols).clearContent();
+      } else {
+        sh.clearContents();
+      }
+      const padded = rows.map(function (r) {
+        const arr = r.slice(0, numCols);
+        while (arr.length < numCols) arr.push("");
+        return arr;
+      });
+      sh.getRange(1, 1, padded.length, numCols).setValues(padded);
+      updated.push(tabName);
+    });
+
+    SpreadsheetApp.flush();
+    return jsonOut({ ok: true, updated: updated });
+  } catch (err) {
+    return jsonOut({ ok: false, error: String(err.message || err) });
+  } finally {
+    lock.releaseLock();
+  }
 }`;
+}
 
 function refreshGSheetModalUI() {
   const cfg = MandorDB.data.gsheetConfig || {};
@@ -2298,6 +2443,9 @@ function refreshGSheetModalUI() {
   const chkAct = document.getElementById("gsheet-chk-activities");
   const chkLead = document.getElementById("gsheet-chk-leadership");
   const chkAtt = document.getElementById("gsheet-chk-attendance");
+  const chkEmp = document.getElementById("gsheet-chk-employees");
+  const chkRep = document.getElementById("gsheet-chk-reports");
+  const chkGrp = document.getElementById("gsheet-chk-graph");
   const autoSel = document.getElementById("gsheet-autosync-select");
   const intSel = document.getElementById("gsheet-interval-select");
   const appUrlInp = document.getElementById("gsheet-apps-script-input");
@@ -2309,6 +2457,9 @@ function refreshGSheetModalUI() {
   if (chkAct) chkAct.checked = cfg.syncActivities !== false;
   if (chkLead) chkLead.checked = cfg.syncLeadership !== false;
   if (chkAtt) chkAtt.checked = cfg.syncAttendance !== false;
+  if (chkEmp) chkEmp.checked = cfg.syncEmployees !== false;
+  if (chkRep) chkRep.checked = cfg.syncReports !== false;
+  if (chkGrp) chkGrp.checked = cfg.syncGraph !== false;
   if (autoSel) autoSel.value = cfg.autoSync !== false ? "on" : "off";
   if (intSel) intSel.value = String(cfg.intervalSeconds || 60);
   if (appUrlInp) appUrlInp.value = cfg.appsScriptUrl || "";
@@ -2328,6 +2479,9 @@ function readGSheetModalDraftConfig() {
     syncActivities: Boolean(document.getElementById("gsheet-chk-activities")?.checked),
     syncLeadership: Boolean(document.getElementById("gsheet-chk-leadership")?.checked),
     syncAttendance: Boolean(document.getElementById("gsheet-chk-attendance")?.checked),
+    syncEmployees: Boolean(document.getElementById("gsheet-chk-employees")?.checked),
+    syncReports: Boolean(document.getElementById("gsheet-chk-reports")?.checked),
+    syncGraph: Boolean(document.getElementById("gsheet-chk-graph")?.checked),
     autoSync: document.getElementById("gsheet-autosync-select")?.value === "on",
     intervalSeconds: parseInt(document.getElementById("gsheet-interval-select")?.value || "60", 10) || 60,
     appsScriptUrl: document.getElementById("gsheet-apps-script-input")?.value.trim() || ""
@@ -2397,16 +2551,47 @@ function initGSheetModalBindings() {
   });
 
   document.getElementById("btn-copy-apps-script")?.addEventListener("click", async (e) => {
+    const code = buildTwoWayAppsScriptCode();
     try {
-      await navigator.clipboard.writeText(SAMPLE_APPS_SCRIPT_CODE);
+      await navigator.clipboard.writeText(code);
       const btn = e.currentTarget;
       const prev = btn.textContent;
-      btn.textContent = "✓ Kode Tersalin!";
-      setTimeout(() => { btn.textContent = prev; }, 1800);
+      btn.textContent = "✓ Kode 2-Arah Tersalin!";
+      setTimeout(() => { btn.textContent = prev; }, 2000);
     } catch (err) {
-      alert(SAMPLE_APPS_SCRIPT_CODE);
+      alert(code);
     }
   });
+
+  document.getElementById("btn-gsheet-push-all")?.addEventListener("click", async (e) => {
+    const draft = readGSheetModalDraftConfig();
+    MandorDB.updateGSheetConfig(draft);
+    const btn = e.currentTarget;
+    const statusTxt = document.getElementById("gsheet-status-text");
+    const prev = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ Mendorong 6 Tab...";
+    try {
+      await MandorDB.pushSectionsToGoogleSheet(true);
+      refreshGSheetModalUI();
+    } catch (err) {
+      if (statusTxt) statusTxt.textContent = `Catatan: ${err.message}`;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
+  });
+
+  MandorDB.onSyncStateChange = (state, msg) => {
+    const badge = document.getElementById("header-subtext");
+    if (badge && msg) {
+      badge.textContent = `● ${msg}`;
+    }
+    const statusTxt = document.getElementById("gsheet-status-text");
+    if (statusTxt && msg) {
+      statusTxt.textContent = `Status: ${msg}`;
+    }
+  };
 
   document.getElementById("btn-gsheet-sync-now")?.addEventListener("click", () => {
     const draft = readGSheetModalDraftConfig();
