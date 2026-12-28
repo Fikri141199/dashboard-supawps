@@ -227,7 +227,9 @@ function normalizeEmployeeRecord(raw, idx = 0) {
     jabatan,
     unit,
     kategori,
-    foto
+    foto,
+    origin: String(raw?.origin || ""),
+    sheetKey: String(raw?.sheetKey || "")
   };
 }
 
@@ -631,10 +633,15 @@ function parseSheetActivitiesRows(rows2D, employees = [], prevActivities = []) {
       (externalId && p.externalId && p.externalId.toLowerCase() === externalId.toLowerCase()) ||
       (p.date === date && String(p.title || "").toLowerCase() === title.toLowerCase())
     );
+    const sheetKey = externalId
+      ? `act-id:${externalId.toLowerCase()}`
+      : `act-row:${date}|${title.toLowerCase()}|${startTime}`;
 
     out.push(normalizeActivityRecord({
       id: prev ? prev.id : (1700000000000 + r),
       externalId: externalId || `ROW-${r}`,
+      origin: "gsheet",
+      sheetKey,
       title,
       nomorNd,
       lokasi,
@@ -696,10 +703,15 @@ function parseSheetLeadershipRows(rows2D, employees = [], prevLeadership = []) {
       (externalId && p.externalId && p.externalId.toLowerCase() === externalId.toLowerCase()) ||
       (p.date === date && String(p.title || "").toLowerCase() === title.toLowerCase())
     );
+    const sheetKey = externalId
+      ? `lead-id:${externalId.toLowerCase()}`
+      : `lead-row:${date}|${title.toLowerCase()}|${startTime}`;
 
     out.push(normalizeLeadershipRecord({
       id: prev ? prev.id : (1710000000000 + r),
       externalId: externalId || `LEAD-${r}`,
+      origin: "gsheet",
+      sheetKey,
       title,
       leaderEmpId,
       leaderName,
@@ -918,17 +930,20 @@ function parseSheetEmployeesRows(rows2D, prevEmployees = []) {
       (p) => (rawId && String(p.id) === rawId) || (nip && String(p.nip).replace(/\s+/g, "") === nip.replace(/\s+/g, ""))
     );
     const fotoCell = cFoto >= 0 ? String(row[cFoto] || "").trim() : "";
+    const empIdResolved = rawId || (prev ? prev.id : `emp-sheet-${r}`);
     out.push(
       normalizeEmployeeRecord(
         {
-          id: rawId || (prev ? prev.id : `emp-sheet-${r}`),
+          id: empIdResolved,
           no: cNo >= 0 && Number(row[cNo]) ? Number(row[cNo]) : out.length + 1,
           nama,
           nip: nip || (prev ? prev.nip : `NIP-${r}`),
           kategori: cKat >= 0 ? String(row[cKat] || "").trim() : (prev ? prev.kategori : ""),
           jabatan: cJab >= 0 ? String(row[cJab] || "").trim() : (prev ? prev.jabatan : "Pelaksana"),
           unit: cUnit >= 0 ? String(row[cUnit] || "").trim() : (prev ? prev.unit : ""),
-          foto: fotoCell || (prev ? prev.foto : "")
+          foto: fotoCell || (prev ? prev.foto : ""),
+          origin: "gsheet",
+          sheetKey: `emp:${String(empIdResolved).toLowerCase()}`
         },
         out.length
       )
@@ -977,6 +992,8 @@ function parseSheetReportsRows(rows2D, employees = [], prevReports = []) {
       normalizeReportRecord(
         {
           id: idRaw,
+          origin: "gsheet",
+          sheetKey: `rep:${String(idRaw).padStart(3, "0").toLowerCase()}`,
           title,
           short: cShort >= 0 ? row[cShort] : "",
           domain: cDom >= 0 ? row[cDom] : "operasional",
@@ -1019,6 +1036,8 @@ function parseSheetGraphRows(rows2D) {
         normalizeThemeRecord(
           {
             id,
+            origin: "gsheet",
+            sheetKey: `theme:${id.toLowerCase()}`,
             title: String(row[2] || "").trim(),
             short: String(row[3] || "").trim(),
             description: String(row[6] || "").trim(),
@@ -1031,6 +1050,8 @@ function parseSheetGraphRows(rows2D) {
       const norm = normalizeLinkRecord(
         {
           id,
+          origin: "gsheet",
+          sheetKey: `link:${id.toLowerCase()}`,
           a: String(row[2] || "").trim(),
           b: String(row[3] || "").trim(),
           type: String(row[4] || "irisan").trim(),
@@ -1458,7 +1479,9 @@ function normalizeReportRecord(raw, idx = 0, employees = []) {
       : [],
     note: String(raw?.note || "").trim(),
     sourceQuality: String(raw?.sourceQuality || "").trim(),
-    subissues
+    subissues,
+    origin: String(raw?.origin || ""),
+    sheetKey: String(raw?.sheetKey || "")
   };
 }
 
@@ -1479,7 +1502,9 @@ function normalizeLinkRecord(raw, idx = 0) {
     label: String(raw?.label || "Keterkaitan substansi rapat").trim(),
     why: String(raw?.why || "").trim(),
     value: String(raw?.value || "").trim(),
-    caution: String(raw?.caution || "Keterkaitan analitis tidak otomatis membuktikan kelanjutan mandat resmi.").trim()
+    caution: String(raw?.caution || "Keterkaitan analitis tidak otomatis membuktikan kelanjutan mandat resmi.").trim(),
+    origin: String(raw?.origin || ""),
+    sheetKey: String(raw?.sheetKey || "")
   };
 }
 
@@ -1494,7 +1519,9 @@ function normalizeThemeRecord(raw, idx = 0) {
     title,
     short: String(raw?.short || title.slice(0, 16)).trim(),
     description: String(raw?.description || "").trim(),
-    members: Array.isArray(raw?.members) ? [...new Set(raw.members.map(padRepId).filter(Boolean))] : []
+    members: Array.isArray(raw?.members) ? [...new Set(raw.members.map(padRepId).filter(Boolean))] : [],
+    origin: String(raw?.origin || ""),
+    sheetKey: String(raw?.sheetKey || "")
   };
 }
 
@@ -1839,6 +1866,9 @@ const MandorDB = {
   data: null,
   dirtySections: new Set(),
   hasPendingCloudPush: false,
+  cloudPushQueued: false,
+  localMutationSeq: 0,
+  lastLocalMutationAt: 0,
   knownSheetHash: "",
   lastCloudUpdatedAt: "",
   cloudPushTimer: null,
@@ -1953,11 +1983,22 @@ const MandorDB = {
       }
     }
 
+    const knownTabHashes = (raw?.knownTabHashes && typeof raw.knownTabHashes === "object" && !Array.isArray(raw.knownTabHashes))
+      ? { ...raw.knownTabHashes }
+      : {};
+    const knownSheetHash = String(raw?.knownSheetHash || "");
+    const deletedSheetKeys = Array.isArray(raw?.deletedSheetKeys)
+      ? [...new Set(raw.deletedSheetKeys.map(String).filter(Boolean))]
+      : [];
+
     return {
       rosterVersion: CURRENT_ROSTER_VERSION,
       intelVersion: CURRENT_INTEL_VERSION,
       gsheetVersion: CURRENT_GSHEET_VERSION,
       gsheetConfig,
+      knownSheetHash,
+      knownTabHashes,
+      deletedSheetKeys,
       pimpinanProfile: prof,
       employees,
       attendanceSummary: finalAttSummary,
@@ -1979,23 +2020,41 @@ const MandorDB = {
 
   initFromDecryptedRecord(decryptedRecord = null) {
     this.data = this.normalizeAll(decryptedRecord);
+    if (this.data.knownSheetHash) {
+      this.knownSheetHash = this.data.knownSheetHash;
+    }
     this.save();
     return this.data;
   },
 
   async reloadFromStorage() {
     if (!VaultSecurity.unlocked) return this.data;
+    if (VaultSecurity.role === "admin" && (this.hasPendingCloudPush || this.cloudPushInFlight || Date.now() - this.lastLocalMutationAt < 4000)) {
+      return this.data;
+    }
     const decrypted = await VaultSecurity.readEncryptedDBRecord();
     if (decrypted) {
       this.data = this.normalizeAll(decrypted);
+      if (this.data.knownSheetHash) this.knownSheetHash = this.data.knownSheetHash;
     }
     return this.data;
+  },
+
+  _recordDeletedSheetKey(item) {
+    if (!item || !item.sheetKey) return;
+    if (!Array.isArray(this.data.deletedSheetKeys)) this.data.deletedSheetKeys = [];
+    if (!this.data.deletedSheetKeys.includes(item.sheetKey)) {
+      this.data.deletedSheetKeys.push(item.sheetKey);
+    }
   },
 
   save(changedSections = null) {
     this.data.rosterVersion = CURRENT_ROSTER_VERSION;
     this.data.intelVersion = CURRENT_INTEL_VERSION;
     this.data.gsheetVersion = CURRENT_GSHEET_VERSION;
+    if (this.knownSheetHash) {
+      this.data.knownSheetHash = this.knownSheetHash;
+    }
     if (!VaultSecurity.unlocked) return;
     const serialized = JSON.stringify(this.data);
     VaultSecurity.persistEncryptedState(serialized);
@@ -2003,6 +2062,8 @@ const MandorDB = {
     if (changedSections && VaultSecurity.role === "admin") {
       const list = Array.isArray(changedSections) ? changedSections : [changedSections];
       list.filter(Boolean).forEach((sec) => this.dirtySections.add(sec));
+      this.localMutationSeq += 1;
+      this.lastLocalMutationAt = Date.now();
       this.hasPendingCloudPush = true;
       this.scheduleCloudStatePush();
     }
@@ -2095,7 +2156,7 @@ const MandorDB = {
   addEmployee(empPayload) {
     const nextNo = this.data.employees.reduce((max, e) => Math.max(max, Number(e.no) || 0), 0) + 1;
     const newEmp = normalizeEmployeeRecord(
-      { ...empPayload, id: `emp-${Date.now()}`, no: nextNo },
+      { ...empPayload, id: `emp-${Date.now()}`, no: nextNo, origin: "web" },
       this.data.employees.length
     );
     this.data.employees.push(newEmp);
@@ -2107,7 +2168,7 @@ const MandorDB = {
     const idx = this.data.employees.findIndex(e => String(e.id) === String(empId));
     if (idx === -1) return null;
     this.data.employees[idx] = normalizeEmployeeRecord(
-      { ...this.data.employees[idx], ...updated, id: String(empId) },
+      { ...this.data.employees[idx], ...updated, id: String(empId), origin: "web" },
       idx
     );
     const savedEmp = this.data.employees[idx];
@@ -2125,6 +2186,8 @@ const MandorDB = {
 
   deleteEmployee(empId) {
     const targetId = String(empId);
+    const existing = this.data.employees.find(e => String(e.id) === targetId);
+    this._recordDeletedSheetKey(existing);
     this.data.employees = this.data.employees.filter(e => String(e.id) !== targetId);
     if (String(this.data.pimpinanProfile.employeeId) === targetId) {
       this.data.pimpinanProfile.employeeId = "";
@@ -2180,7 +2243,7 @@ const MandorDB = {
   // --- CRUD: Agenda Pimpinan (+ Peserta) ---
   addLeadership(item) {
     const newItem = normalizeLeadershipRecord(
-      { ...item, id: Date.now() },
+      { ...item, id: Date.now(), origin: "web" },
       this.data.leadershipAgenda.length
     );
     this.data.leadershipAgenda.push(newItem);
@@ -2192,7 +2255,7 @@ const MandorDB = {
     const idx = this.data.leadershipAgenda.findIndex(x => x.id === Number(id));
     if (idx !== -1) {
       this.data.leadershipAgenda[idx] = normalizeLeadershipRecord(
-        { ...this.data.leadershipAgenda[idx], ...updated, id: Number(id) },
+        { ...this.data.leadershipAgenda[idx], ...updated, id: Number(id), origin: "web" },
         idx
       );
       this.save(["leadership"]);
@@ -2200,6 +2263,8 @@ const MandorDB = {
   },
 
   deleteLeadership(id) {
+    const existing = this.data.leadershipAgenda.find(x => x.id === Number(id));
+    this._recordDeletedSheetKey(existing);
     this.data.leadershipAgenda = this.data.leadershipAgenda.filter(x => x.id !== Number(id));
     this.save(["leadership"]);
   },
@@ -2208,7 +2273,7 @@ const MandorDB = {
   addActivity(item) {
     const col = (this.data.activities.length % 3) + 1;
     const newItem = normalizeActivityRecord(
-      { ...item, id: Date.now(), column: col },
+      { ...item, id: Date.now(), column: col, origin: "web" },
       this.data.activities.length
     );
     this.data.activities.push(newItem);
@@ -2220,7 +2285,7 @@ const MandorDB = {
     const idx = this.data.activities.findIndex(x => x.id === Number(id));
     if (idx !== -1) {
       this.data.activities[idx] = normalizeActivityRecord(
-        { ...this.data.activities[idx], ...updated, id: Number(id) },
+        { ...this.data.activities[idx], ...updated, id: Number(id), origin: "web" },
         idx
       );
       this.save(["activities"]);
@@ -2228,6 +2293,8 @@ const MandorDB = {
   },
 
   deleteActivity(id) {
+    const existing = this.data.activities.find(x => x.id === Number(id));
+    this._recordDeletedSheetKey(existing);
     this.data.activities = this.data.activities.filter(x => x.id !== Number(id));
     this.save(["activities"]);
   },
@@ -2269,7 +2336,7 @@ const MandorDB = {
     const nextId = String(maxNum + 1).padStart(3, "0");
 
     const newRep = normalizeReportRecord(
-      { ...payload, id: nextId },
+      { ...payload, id: nextId, origin: "web" },
       this.data.reports.length,
       this.data.employees
     );
@@ -2312,7 +2379,7 @@ const MandorDB = {
     if (idx === -1) return null;
     const prev = this.data.reports[idx];
     const saved = normalizeReportRecord(
-      { ...prev, ...updated, id: prev.id, subissues: updated.subissues !== undefined ? updated.subissues : prev.subissues },
+      { ...prev, ...updated, id: prev.id, origin: "web", subissues: updated.subissues !== undefined ? updated.subissues : prev.subissues },
       idx,
       this.data.employees
     );
@@ -2350,6 +2417,8 @@ const MandorDB = {
 
   deleteReport(repId) {
     const target = String(repId);
+    const existing = this.data.reports.find(r => String(r.id) === target);
+    this._recordDeletedSheetKey(existing);
     this.data.reports = this.data.reports.filter(r => String(r.id) !== target);
     this.data.links = this.data.links.filter(l => l.a !== target && l.b !== target);
     this.data.themes.forEach((t) => {
@@ -2376,7 +2445,7 @@ const MandorDB = {
       return m ? Math.max(max, parseInt(m[0], 10)) : max;
     }, 128);
     const nextId = `L${String(maxNum + 1).padStart(3, "0")}`;
-    const newLink = normalizeLinkRecord({ ...payload, id: nextId }, this.data.links.length);
+    const newLink = normalizeLinkRecord({ ...payload, id: nextId, origin: "web" }, this.data.links.length);
     if (!newLink.a || !newLink.b || newLink.a === newLink.b) return null;
     this.data.links.push(newLink);
     if (persist) this.save(["graph"]);
@@ -2386,7 +2455,7 @@ const MandorDB = {
   updateLink(linkId, updated) {
     const idx = this.data.links.findIndex(l => String(l.id) === String(linkId));
     if (idx === -1) return null;
-    const merged = normalizeLinkRecord({ ...this.data.links[idx], ...updated, id: String(linkId) }, idx);
+    const merged = normalizeLinkRecord({ ...this.data.links[idx], ...updated, id: String(linkId), origin: "web" }, idx);
     if (!merged.a || !merged.b || merged.a === merged.b) return null;
     this.data.links[idx] = merged;
     this.save(["graph"]);
@@ -2394,6 +2463,8 @@ const MandorDB = {
   },
 
   deleteLink(linkId) {
+    const existing = this.data.links.find(l => String(l.id) === String(linkId));
+    this._recordDeletedSheetKey(existing);
     this.data.links = this.data.links.filter(l => String(l.id) !== String(linkId));
     this.save(["graph"]);
   },
@@ -2420,7 +2491,7 @@ const MandorDB = {
     if (payload.id) {
       const idx = this.data.themes.findIndex(t => t.id === payload.id);
       if (idx !== -1) {
-        this.data.themes[idx] = normalizeThemeRecord({ ...this.data.themes[idx], ...payload }, idx);
+        this.data.themes[idx] = normalizeThemeRecord({ ...this.data.themes[idx], ...payload, origin: "web" }, idx);
         this.save(["graph"]);
         return this.data.themes[idx];
       }
@@ -2430,13 +2501,15 @@ const MandorDB = {
       return m ? Math.max(max, parseInt(m[0], 10)) : max;
     }, 24);
     const nextId = `T${String(maxNum + 1).padStart(2, "0")}`;
-    const created = normalizeThemeRecord({ ...payload, id: nextId }, this.data.themes.length);
+    const created = normalizeThemeRecord({ ...payload, id: nextId, origin: "web" }, this.data.themes.length);
     this.data.themes.push(created);
     this.save(["graph"]);
     return created;
   },
 
   deleteTheme(themeId) {
+    const existing = this.data.themes.find(t => String(t.id) === String(themeId));
+    this._recordDeletedSheetKey(existing);
     this.data.themes = this.data.themes.filter(t => String(t.id) !== String(themeId));
     this.save(["graph"]);
   },
@@ -2470,7 +2543,35 @@ const MandorDB = {
     if (this.cloudPushTimer) clearTimeout(this.cloudPushTimer);
     this.cloudPushTimer = setTimeout(() => {
       this.pushStateToSupabaseCloud(false);
-    }, 400);
+    }, 120);
+  },
+
+  _mergeWebAndSheetCollection(currentItems = [], parsedSheetItems = [], forceSheetPull = false) {
+    if (forceSheetPull) {
+      // Even on force-pull from Google Sheet, keep purely website-created items that have no sheetKey
+      const pureWeb = (currentItems || []).filter((item) => item && item.origin === "web" && !item.sheetKey);
+      const sheetIds = new Set((parsedSheetItems || []).map((s) => String(s.id)));
+      return [
+        ...(parsedSheetItems || []),
+        ...pureWeb.filter((w) => !sheetIds.has(String(w.id)))
+      ];
+    }
+
+    const deletedSet = new Set(this.data.deletedSheetKeys || []);
+    const webItems = (currentItems || []).filter((item) => item && item.origin === "web");
+    const claimedSheetKeys = new Set(webItems.map((w) => w.sheetKey).filter(Boolean));
+    const webIds = new Set(webItems.map((w) => String(w.id)));
+
+    const keptSheetItems = (parsedSheetItems || []).filter((s) => {
+      if (!s) return false;
+      if (s.sheetKey && (deletedSet.has(s.sheetKey) || claimedSheetKeys.has(s.sheetKey))) {
+        return false;
+      }
+      if (webIds.has(String(s.id))) return false;
+      return true;
+    });
+
+    return [...keptSheetItems, ...webItems];
   },
 
   buildCloudSnapshotPayload() {
@@ -2479,6 +2580,9 @@ const MandorDB = {
       rosterVersion: CURRENT_ROSTER_VERSION,
       intelVersion: CURRENT_INTEL_VERSION,
       gsheetVersion: CURRENT_GSHEET_VERSION,
+      knownSheetHash: this.knownSheetHash || d.knownSheetHash || "",
+      knownTabHashes: d.knownTabHashes || {},
+      deletedSheetKeys: d.deletedSheetKeys || [],
       pimpinanProfile: d.pimpinanProfile,
       employees: d.employees,
       attendanceSummary: d.attendanceSummary,
@@ -2501,11 +2605,15 @@ const MandorDB = {
       if (isManual) throw new Error("Hanya sesi Administrator yang dapat menyimpan ke Cloud.");
       return null;
     }
-    if (this.cloudPushInFlight) return null;
+    if (this.cloudPushInFlight) {
+      this.cloudPushQueued = true;
+      return null;
+    }
     this.cloudPushInFlight = true;
+    const pushedSeq = this.localMutationSeq;
 
     if (typeof this.onSyncStateChange === "function") {
-      this.onSyncStateChange("pushing", "☁️ Menyimpan otomatis ke Cloud...");
+      this.onSyncStateChange("pushing", "☁️ Menyimpan otomatis ke Database Cloud...");
     }
 
     try {
@@ -2523,7 +2631,7 @@ const MandorDB = {
           body: JSON.stringify({
             section: "dashboard_state",
             payload: this.buildCloudSnapshotPayload(),
-            sheet_hash: this.knownSheetHash || "",
+            sheet_hash: this.knownSheetHash || this.data.knownSheetHash || "",
             updated_at: new Date().toISOString(),
             updated_by: "admin"
           })
@@ -2538,8 +2646,12 @@ const MandorDB = {
       if (savedRow && savedRow.updated_at) {
         this.lastCloudUpdatedAt = savedRow.updated_at;
       }
-      this.hasPendingCloudPush = false;
-      this.dirtySections.clear();
+      if (this.localMutationSeq === pushedSeq) {
+        this.hasPendingCloudPush = false;
+        this.dirtySections.clear();
+      } else {
+        this.cloudPushQueued = true;
+      }
 
       const now = new Date();
       const stamp = `${getLocalISODate(now)} ${secondsToHMS(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds())}`;
@@ -2560,11 +2672,16 @@ const MandorDB = {
       return null;
     } finally {
       this.cloudPushInFlight = false;
+      if (this.cloudPushQueued) {
+        this.cloudPushQueued = false;
+        this.scheduleCloudStatePush();
+      }
     }
   },
 
-  async pullStateFromSupabaseCloud() {
-    if (!SupabasePhotoClient.isReady() || this.hasPendingCloudPush) return false;
+  async pullStateFromSupabaseCloud(seqGuard = null) {
+    if (!SupabasePhotoClient.isReady() || this.hasPendingCloudPush || this.cloudPushInFlight) return false;
+    const startSeq = seqGuard !== null ? seqGuard : this.localMutationSeq;
     try {
       const jwt = await SupabasePhotoClient.getValidAccessToken(false);
       const res = await fetch(
@@ -2580,15 +2697,24 @@ const MandorDB = {
       if (!res.ok) return false;
       const rows = await res.json();
       if (!Array.isArray(rows) || rows.length === 0) return false;
+      // Abort if user saved something locally while fetch was in flight
+      if (this.localMutationSeq !== startSeq || this.hasPendingCloudPush || this.cloudPushInFlight) {
+        return false;
+      }
       const row = rows[0];
       if (row.sheet_hash && !this.knownSheetHash) {
         this.knownSheetHash = row.sheet_hash;
+        this.data.knownSheetHash = row.sheet_hash;
+      }
+      if (row.payload && row.payload.knownTabHashes && (!this.data.knownTabHashes || Object.keys(this.data.knownTabHashes).length === 0)) {
+        this.data.knownTabHashes = { ...row.payload.knownTabHashes };
       }
       if (row.updated_at && row.updated_at !== this.lastCloudUpdatedAt && row.payload && typeof row.payload === "object") {
         const localUrl = this.data?.gsheetConfig?.spreadsheetUrl;
         const localId = this.data?.gsheetConfig?.spreadsheetId;
         this.data = this.normalizeAll({
           ...row.payload,
+          knownSheetHash: row.sheet_hash || row.payload.knownSheetHash || this.knownSheetHash,
           gsheetConfig: {
             ...(row.payload.gsheetConfig || {}),
             spreadsheetId: row.payload.gsheetConfig?.spreadsheetId || localId || DEFAULT_GSHEET_ID,
@@ -2596,7 +2722,10 @@ const MandorDB = {
           }
         });
         this.lastCloudUpdatedAt = row.updated_at;
-        if (row.sheet_hash) this.knownSheetHash = row.sheet_hash;
+        if (row.sheet_hash) {
+          this.knownSheetHash = row.sheet_hash;
+          this.data.knownSheetHash = row.sheet_hash;
+        }
         this.save();
         return true;
       }
@@ -2633,19 +2762,21 @@ const MandorDB = {
     this.data.gsheetConfig = cfg;
 
     // 1. Flush any pending Admin edits to Supabase Cloud first
-    if (this.hasPendingCloudPush && VaultSecurity.role === "admin") {
+    if ((this.hasPendingCloudPush || this.cloudPushQueued) && VaultSecurity.role === "admin") {
       await this.pushStateToSupabaseCloud(false);
     }
 
+    const seqAtStart = this.localMutationSeq;
+
     // 2. Pull latest Cloud DB snapshot (syncs Admin website edits to TV & other devices!)
-    const cloudUpdated = await this.pullStateFromSupabaseCloud();
+    const cloudUpdated = await this.pullStateFromSupabaseCloud(seqAtStart);
 
     if (!cfg.spreadsheetId) {
       if (cloudUpdated) return this.data.gsheetConfig;
       throw new Error("Masukkan URL atau ID Google Spreadsheet terlebih dahulu.");
     }
 
-    // 3. Check Google Sheet via server-side Supabase Edge Function (zero Apps Script, zero CORS errors!)
+    // 3. Check Google Sheet via server-side Supabase Edge Function (deterministic per-tab SHA-256!)
     const requestedTabs = [];
     if (cfg.syncEmployees) requestedTabs.push(cfg.sheetTabEmployees);
     if (cfg.syncActivities) requestedTabs.push(cfg.sheetTabActivities);
@@ -2656,12 +2787,14 @@ const MandorDB = {
 
     let tabsMap = null;
     let incomingSheetHash = "";
+    let incomingTabHashes = {};
 
     try {
       const edgeResp = await this.fetchTabsViaSupabaseEdge(cfg.spreadsheetId, requestedTabs);
       if (edgeResp && edgeResp.ok && edgeResp.tabs) {
         tabsMap = edgeResp.tabs;
         incomingSheetHash = edgeResp.sheetHash || "";
+        incomingTabHashes = edgeResp.tabHashes || {};
       } else if (edgeResp && edgeResp.code === "SHEET_NOT_SHARED") {
         if (forceSheetPull) throw new Error(edgeResp.error);
         return this.data.gsheetConfig;
@@ -2672,8 +2805,9 @@ const MandorDB = {
       }
       // Fallback to direct GViz JSONP if Edge Function is unreachable
       tabsMap = {};
+      const sortedReq = [...requestedTabs].sort();
       await Promise.all(
-        requestedTabs.map(async (tName) => {
+        sortedReq.map(async (tName) => {
           try {
             tabsMap[tName] = await fetchGoogleSheetTabRows(cfg.spreadsheetId, tName);
           } catch (e) {
@@ -2681,25 +2815,49 @@ const MandorDB = {
           }
         })
       );
-      incomingSheetHash = `gviz-${JSON.stringify(tabsMap).length}`;
+      const orderedFallback = {};
+      Object.keys(tabsMap).sort().forEach((k) => {
+        orderedFallback[k] = tabsMap[k];
+        incomingTabHashes[k] = `gviz-${JSON.stringify(tabsMap[k]).length}`;
+      });
+      tabsMap = orderedFallback;
+      incomingSheetHash = `gviz-${JSON.stringify(orderedFallback).length}`;
     }
 
-    const sheetChanged = Boolean(
-      tabsMap &&
-      Object.keys(tabsMap).length > 0 &&
-      (forceSheetPull || !this.knownSheetHash || incomingSheetHash !== this.knownSheetHash)
-    );
+    // Abort applying background sheet poll if the user mutated data locally while fetch was in flight!
+    if (!forceSheetPull && (this.localMutationSeq !== seqAtStart || this.hasPendingCloudPush || this.cloudPushInFlight)) {
+      return this.data.gsheetConfig;
+    }
+
+    if (!this.data.knownTabHashes || typeof this.data.knownTabHashes !== "object") {
+      this.data.knownTabHashes = {};
+    }
+    const prevTabHashes = this.data.knownTabHashes;
+    const isTabChanged = (tabName) => {
+      if (!tabsMap || !Array.isArray(tabsMap[tabName])) return false;
+      if (forceSheetPull) return true;
+      const newH = incomingTabHashes[tabName] || "";
+      const oldH = prevTabHashes[tabName] || "";
+      if (!oldH) return true;
+      return Boolean(newH && newH !== oldH);
+    };
+
+    if (forceSheetPull) {
+      // Force-pull clears deletedSheetKeys so user can explicitly restore deleted Google Sheet rows
+      this.data.deletedSheetKeys = [];
+    }
 
     const syncedParts = [];
+    let anyTabMerged = false;
 
-    if (sheetChanged) {
-      const applyTabRows = (sec, rows) => {
-        if (!Array.isArray(rows) || rows.length === 0) return;
-        if (sec === "employees" && rows.length >= 2) {
+    if (tabsMap && Object.keys(tabsMap).length > 0) {
+      if (cfg.syncEmployees && isTabChanged(cfg.sheetTabEmployees)) {
+        const rows = tabsMap[cfg.sheetTabEmployees];
+        if (Array.isArray(rows) && rows.length >= 2) {
           const parsedEmps = parseSheetEmployeesRows(rows, this.data.employees);
           if (parsedEmps.length > 0) {
-            this.data.employees = parsedEmps;
-            const chief = parsedEmps.find((e) => e.kategori === "pimpinan");
+            this.data.employees = this._mergeWebAndSheetCollection(this.data.employees, parsedEmps, forceSheetPull);
+            const chief = this.data.employees.find((e) => e.kategori === "pimpinan");
             if (chief) {
               this.data.pimpinanProfile.employeeId = chief.id;
               this.data.pimpinanProfile.name = chief.nama;
@@ -2707,54 +2865,107 @@ const MandorDB = {
               this.data.pimpinanProfile.role = chief.unit ? `${chief.jabatan} • ${chief.unit}` : chief.jabatan;
               this.data.pimpinanProfile.photo = chief.foto || this.data.pimpinanProfile.photo;
             }
-            syncedParts.push(`${parsedEmps.length} Pegawai`);
+            syncedParts.push(`${this.data.employees.length} Pegawai`);
+            anyTabMerged = true;
           }
-        } else if (sec === "activities") {
-          this.data.activities = parseSheetActivitiesRows(rows, this.data.employees, this.data.activities);
+        }
+        if (incomingTabHashes[cfg.sheetTabEmployees]) {
+          this.data.knownTabHashes[cfg.sheetTabEmployees] = incomingTabHashes[cfg.sheetTabEmployees];
+        }
+      }
+
+      if (cfg.syncActivities && isTabChanged(cfg.sheetTabActivities)) {
+        const rows = tabsMap[cfg.sheetTabActivities];
+        if (Array.isArray(rows) && rows.length >= 1) {
+          const parsedActs = parseSheetActivitiesRows(rows, this.data.employees, this.data.activities);
+          this.data.activities = this._mergeWebAndSheetCollection(this.data.activities, parsedActs, forceSheetPull);
           syncedParts.push(`${this.data.activities.length} Agenda`);
-        } else if (sec === "leadership") {
-          this.data.leadershipAgenda = parseSheetLeadershipRows(rows, this.data.employees, this.data.leadershipAgenda);
+          anyTabMerged = true;
+        }
+        if (incomingTabHashes[cfg.sheetTabActivities]) {
+          this.data.knownTabHashes[cfg.sheetTabActivities] = incomingTabHashes[cfg.sheetTabActivities];
+        }
+      }
+
+      if (cfg.syncLeadership && isTabChanged(cfg.sheetTabLeadership)) {
+        const rows = tabsMap[cfg.sheetTabLeadership];
+        if (Array.isArray(rows) && rows.length >= 1) {
+          const parsedLeads = parseSheetLeadershipRows(rows, this.data.employees, this.data.leadershipAgenda);
+          this.data.leadershipAgenda = this._mergeWebAndSheetCollection(this.data.leadershipAgenda, parsedLeads, forceSheetPull);
           syncedParts.push(`${this.data.leadershipAgenda.length} Pimpinan`);
-        } else if (sec === "attendance") {
+          anyTabMerged = true;
+        }
+        if (incomingTabHashes[cfg.sheetTabLeadership]) {
+          this.data.knownTabHashes[cfg.sheetTabLeadership] = incomingTabHashes[cfg.sheetTabLeadership];
+        }
+      }
+
+      if (cfg.syncAttendance && isTabChanged(cfg.sheetTabAttendance)) {
+        const rows = tabsMap[cfg.sheetTabAttendance];
+        if (Array.isArray(rows) && rows.length >= 2) {
           const att = parseSheetAttendanceRows(rows, this.data.employees);
           if (att) {
             this.data.attendanceSummary = att.attendanceSummary;
             this.data.extraAttendance = att.extraAttendance;
             if (att.chiefStatus) this.data.pimpinanProfile.status = att.chiefStatus;
             syncedParts.push("Kehadiran");
+            anyTabMerged = true;
           }
-        } else if (sec === "reports" && rows.length >= 2) {
+        }
+        if (incomingTabHashes[cfg.sheetTabAttendance]) {
+          this.data.knownTabHashes[cfg.sheetTabAttendance] = incomingTabHashes[cfg.sheetTabAttendance];
+        }
+      }
+
+      if (cfg.syncReports && isTabChanged(cfg.sheetTabReports)) {
+        const rows = tabsMap[cfg.sheetTabReports];
+        if (Array.isArray(rows) && rows.length >= 2) {
           const parsedReps = parseSheetReportsRows(rows, this.data.employees, this.data.reports);
           if (parsedReps.length > 0) {
-            this.data.reports = parsedReps;
-            syncedParts.push(`${parsedReps.length} Rapat`);
+            this.data.reports = this._mergeWebAndSheetCollection(this.data.reports, parsedReps, forceSheetPull);
+            syncedParts.push(`${this.data.reports.length} Rapat`);
+            anyTabMerged = true;
           }
-        } else if (sec === "graph" && rows.length >= 2) {
+        }
+        if (incomingTabHashes[cfg.sheetTabReports]) {
+          this.data.knownTabHashes[cfg.sheetTabReports] = incomingTabHashes[cfg.sheetTabReports];
+        }
+      }
+
+      if (cfg.syncGraph && isTabChanged(cfg.sheetTabGraph)) {
+        const rows = tabsMap[cfg.sheetTabGraph];
+        if (Array.isArray(rows) && rows.length >= 2) {
           const g = parseSheetGraphRows(rows);
           if (g && (g.links.length > 0 || g.themes.length > 0)) {
-            if (g.links.length > 0) this.data.links = g.links;
-            if (g.themes.length > 0) this.data.themes = g.themes;
+            if (g.links.length > 0) {
+              this.data.links = this._mergeWebAndSheetCollection(this.data.links, g.links, forceSheetPull);
+            }
+            if (g.themes.length > 0) {
+              this.data.themes = this._mergeWebAndSheetCollection(this.data.themes, g.themes, forceSheetPull);
+            }
             syncedParts.push(`${this.data.links.length} Relasi`);
+            anyTabMerged = true;
           }
         }
-      };
-
-      if (cfg.syncEmployees) applyTabRows("employees", tabsMap[cfg.sheetTabEmployees]);
-      if (cfg.syncActivities) applyTabRows("activities", tabsMap[cfg.sheetTabActivities]);
-      if (cfg.syncLeadership) applyTabRows("leadership", tabsMap[cfg.sheetTabLeadership]);
-      if (cfg.syncAttendance) applyTabRows("attendance", tabsMap[cfg.sheetTabAttendance]);
-      if (cfg.syncReports) applyTabRows("reports", tabsMap[cfg.sheetTabReports]);
-      if (cfg.syncGraph) applyTabRows("graph", tabsMap[cfg.sheetTabGraph]);
-
-      (this.data.reports || []).forEach((rep) => {
-        if (rep.agendaRef) {
-          this._bindReportToWebsiteAgenda(rep.id, rep.agendaRef);
+        if (incomingTabHashes[cfg.sheetTabGraph]) {
+          this.data.knownTabHashes[cfg.sheetTabGraph] = incomingTabHashes[cfg.sheetTabGraph];
         }
-      });
+      }
 
-      this.knownSheetHash = incomingSheetHash;
-      if (VaultSecurity.role === "admin") {
-        await this.pushStateToSupabaseCloud(false);
+      if (incomingSheetHash) {
+        this.knownSheetHash = incomingSheetHash;
+        this.data.knownSheetHash = incomingSheetHash;
+      }
+
+      if (anyTabMerged) {
+        (this.data.reports || []).forEach((rep) => {
+          if (rep.agendaRef) {
+            this._bindReportToWebsiteAgenda(rep.id, rep.agendaRef);
+          }
+        });
+        if (VaultSecurity.role === "admin") {
+          await this.pushStateToSupabaseCloud(false);
+        }
       }
     }
 
@@ -2762,11 +2973,11 @@ const MandorDB = {
     const stamp = `${getLocalISODate(now)} ${secondsToHMS(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds())}`;
     this.data.gsheetConfig.lastSyncAt = stamp;
     this.data.gsheetConfig.lastSyncStatus = "ok";
-    this.data.gsheetConfig.lastSyncMessage = sheetChanged
+    this.data.gsheetConfig.lastSyncMessage = anyTabMerged
       ? `✓ Sinkron Google Sheet (${syncedParts.join(" • ")})`
       : cloudUpdated
       ? `☁️ Sinkron Cloud Terbaru (${stamp.slice(11)})`
-      : `✓ Auto-Sync Cloud & Sheet Aktif (${stamp.slice(11)})`;
+      : `✓ Auto-Save Cloud & Sheet Aktif (${stamp.slice(11)})`;
     this.save();
     return this.data.gsheetConfig;
   }
