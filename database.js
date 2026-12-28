@@ -11,7 +11,7 @@ const VAULT_TRUSTED_KEY = "SUPAWPS_VAULT_TRUSTED_V1";
 const DB_SYNC_CHANNEL_NAME = "DASHBOARD_MANDOR_DJP_SYNC";
 const CURRENT_ROSTER_VERSION = 2;
 const CURRENT_INTEL_VERSION = 1;
-const CURRENT_GSHEET_VERSION = 1;
+const CURRENT_GSHEET_VERSION = 2;
 
 // Purge any legacy plaintext localStorage snapshot immediately
 try {
@@ -32,7 +32,7 @@ let DEFAULT_GSHEET_CONFIG = {
   appsScriptReadToken: "",
   autoSync: true,
   twoWayAutoPush: true,
-  intervalSeconds: 60,
+  intervalSeconds: 30,
   syncActivities: true,
   syncLeadership: true,
   syncAttendance: true,
@@ -456,11 +456,12 @@ function normalizeGSheetConfig(rawCfg) {
     spreadsheetUrl: rawCfg.spreadsheetUrl && String(rawCfg.spreadsheetUrl).includes("docs.google.com")
       ? String(rawCfg.spreadsheetUrl).trim()
       : `https://docs.google.com/spreadsheets/d/${extractedId}/edit`,
-    appsScriptUrl: String(rawCfg.appsScriptUrl || DEFAULT_GSHEET_CONFIG.appsScriptUrl || "").trim(),
+    // Clear broken/legacy Apps Script URLs automatically — cloud sync now uses Supabase PostgREST + sheet-sync Edge Function (no Apps Script needed!)
+    appsScriptUrl: "",
     appsScriptReadToken: String(rawCfg.appsScriptReadToken || DEFAULT_GSHEET_CONFIG.appsScriptReadToken || "").trim(),
     autoSync: rawCfg.autoSync !== undefined ? Boolean(rawCfg.autoSync) : true,
-    twoWayAutoPush: rawCfg.twoWayAutoPush !== undefined ? Boolean(rawCfg.twoWayAutoPush) : true,
-    intervalSeconds: Math.max(15, parseInt(rawCfg.intervalSeconds, 10) || 60),
+    twoWayAutoPush: true,
+    intervalSeconds: Math.max(15, parseInt(rawCfg.intervalSeconds, 10) || 30),
     syncActivities: rawCfg.syncActivities !== undefined ? Boolean(rawCfg.syncActivities) : true,
     syncLeadership: rawCfg.syncLeadership !== undefined ? Boolean(rawCfg.syncLeadership) : true,
     syncAttendance: rawCfg.syncAttendance !== undefined ? Boolean(rawCfg.syncAttendance) : true,
@@ -1837,8 +1838,11 @@ const VaultSecurity = {
 const MandorDB = {
   data: null,
   dirtySections: new Set(),
-  twoWayPushTimer: null,
-  twoWayPushInFlight: false,
+  hasPendingCloudPush: false,
+  knownSheetHash: "",
+  lastCloudUpdatedAt: "",
+  cloudPushTimer: null,
+  cloudPushInFlight: false,
   onSyncStateChange: null,
 
   normalizeAll(raw) {
@@ -1930,6 +1934,10 @@ const MandorDB = {
     let finalAttSummary = attSummary;
     let finalExtraAtt = normalizeExtraAttendance(raw?.extraAttendance, raw?.attendance, hadSummary);
 
+    if (needsGSheetSeedUpgrade && raw) {
+      // Clear any broken Apps Script URL cached from v1
+      gsheetConfig.appsScriptUrl = "";
+    }
     if (needsGSheetSeedUpgrade) {
       if (finalActivities.length === 0) {
         finalActivities = parseSheetActivitiesRows(INITIAL_GSHEET_SNAPSHOT.activities, employees, []);
@@ -1995,9 +2003,8 @@ const MandorDB = {
     if (changedSections && VaultSecurity.role === "admin") {
       const list = Array.isArray(changedSections) ? changedSections : [changedSections];
       list.filter(Boolean).forEach((sec) => this.dirtySections.add(sec));
-      if (this.data.gsheetConfig?.appsScriptUrl && this.data.gsheetConfig?.twoWayAutoPush !== false) {
-        this.scheduleTwoWaySheetPush();
-      }
+      this.hasPendingCloudPush = true;
+      this.scheduleCloudStatePush();
     }
   },
 
@@ -2446,247 +2453,320 @@ const MandorDB = {
   },
 
   // =========================================================
-  // GOOGLE SHEETS LIVE CONFIGURATION & 2-WAY SYNC ENGINE (6 TABS)
+  // APPS-SCRIPT-FREE CLOUD DB + GOOGLE SHEET EDGE SYNC ENGINE
   // =========================================================
 
   updateGSheetConfig(patch) {
     this.data.gsheetConfig = normalizeGSheetConfig({
       ...(this.data.gsheetConfig || DEFAULT_GSHEET_CONFIG),
-      ...patch
+      ...patch,
+      appsScriptUrl: ""
     });
-    this.save();
+    this.save(["config"]);
     return this.data.gsheetConfig;
   },
 
-  scheduleTwoWaySheetPush() {
-    if (this.twoWayPushTimer) clearTimeout(this.twoWayPushTimer);
-    this.twoWayPushTimer = setTimeout(() => {
-      this.pushSectionsToGoogleSheet();
-    }, 650);
+  scheduleCloudStatePush() {
+    if (this.cloudPushTimer) clearTimeout(this.cloudPushTimer);
+    this.cloudPushTimer = setTimeout(() => {
+      this.pushStateToSupabaseCloud(false);
+    }, 400);
   },
 
-  async pushSectionsToGoogleSheet(forceAll = false) {
-    const cfg = normalizeGSheetConfig(this.data.gsheetConfig || DEFAULT_GSHEET_CONFIG);
-    if (!cfg.appsScriptUrl) {
-      if (forceAll) {
-        throw new Error("Tempelkan URL Web App Google Apps Script terlebih dahulu untuk menulis 2-arah ke Google Sheet.");
+  buildCloudSnapshotPayload() {
+    const d = this.data;
+    return {
+      rosterVersion: CURRENT_ROSTER_VERSION,
+      intelVersion: CURRENT_INTEL_VERSION,
+      gsheetVersion: CURRENT_GSHEET_VERSION,
+      pimpinanProfile: d.pimpinanProfile,
+      employees: d.employees,
+      attendanceSummary: d.attendanceSummary,
+      extraAttendance: d.extraAttendance,
+      leadershipAgenda: d.leadershipAgenda,
+      activities: d.activities,
+      reports: d.reports,
+      links: d.links,
+      themes: d.themes,
+      customGraphPositions: d.customGraphPositions,
+      gsheetConfig: {
+        ...d.gsheetConfig,
+        appsScriptUrl: ""
       }
+    };
+  },
+
+  async pushStateToSupabaseCloud(isManual = false) {
+    if (!SupabasePhotoClient.isReady() || VaultSecurity.role !== "admin") {
+      if (isManual) throw new Error("Hanya sesi Administrator yang dapat menyimpan ke Cloud.");
       return null;
     }
-    const writeToken = VaultSecurity.adminSecrets?.appsScriptWriteToken || "";
-    if (!writeToken) {
-      throw new Error("Sesi ini tidak memiliki token tulis Administrator.");
-    }
-    const sections = forceAll
-      ? ["activities", "leadership", "attendance", "employees", "reports", "graph"]
-      : Array.from(this.dirtySections);
-    if (sections.length === 0 || this.twoWayPushInFlight) return null;
+    if (this.cloudPushInFlight) return null;
+    this.cloudPushInFlight = true;
 
-    this.twoWayPushInFlight = true;
     if (typeof this.onSyncStateChange === "function") {
-      this.onSyncStateChange("pushing", "⏳ Menyimpan ke Google Sheet...");
+      this.onSyncStateChange("pushing", "☁️ Menyimpan otomatis ke Cloud...");
     }
 
     try {
-      const d = this.data;
-      const tabsPayload = {};
-      if (sections.includes("activities")) {
-        tabsPayload[cfg.sheetTabActivities] = {
-          mode: "full",
-          rows: serializeSheetActivitiesRows(d.activities, d.employees)
-        };
+      const jwt = await SupabasePhotoClient.getValidAccessToken(true);
+      const res = await fetch(
+        `${SupabasePhotoClient.config.url}/rest/v1/supawps_cloud_sections?on_conflict=section`,
+        {
+          method: "POST",
+          headers: {
+            apikey: SupabasePhotoClient.config.publishableKey,
+            Authorization: `Bearer ${jwt}`,
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=representation"
+          },
+          body: JSON.stringify({
+            section: "dashboard_state",
+            payload: this.buildCloudSnapshotPayload(),
+            sheet_hash: this.knownSheetHash || "",
+            updated_at: new Date().toISOString(),
+            updated_by: "admin"
+          })
+        }
+      );
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Cloud save HTTP ${res.status}: ${errText}`);
       }
-      if (sections.includes("leadership")) {
-        tabsPayload[cfg.sheetTabLeadership] = {
-          mode: "full",
-          rows: serializeSheetLeadershipRows(d.leadershipAgenda, d.employees)
-        };
+      const rows = await res.json();
+      const savedRow = Array.isArray(rows) ? rows[0] : rows;
+      if (savedRow && savedRow.updated_at) {
+        this.lastCloudUpdatedAt = savedRow.updated_at;
       }
-      if (sections.includes("attendance")) {
-        tabsPayload[cfg.sheetTabAttendance] = {
-          mode: "cols",
-          colCount: 7,
-          rows: serializeSheetAttendanceRows(d.employees, d.attendanceSummary, d.extraAttendance)
-        };
-      }
-      if (sections.includes("employees")) {
-        tabsPayload[cfg.sheetTabEmployees] = {
-          mode: "full",
-          rows: serializeSheetEmployeesRows(d.employees)
-        };
-      }
-      if (sections.includes("reports")) {
-        tabsPayload[cfg.sheetTabReports] = {
-          mode: "full",
-          rows: serializeSheetReportsRows(d.reports)
-        };
-      }
-      if (sections.includes("graph")) {
-        tabsPayload[cfg.sheetTabGraph] = {
-          mode: "full",
-          rows: serializeSheetGraphRows(d.links, d.themes)
-        };
-      }
+      this.hasPendingCloudPush = false;
+      this.dirtySections.clear();
 
-      // Use text/plain CORS simple request so Google Apps Script executes doPost without OPTIONS preflight failure
-      const res = await fetch(cfg.appsScriptUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "writeTabs",
-          writeToken,
-          tabs: tabsPayload
-        })
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (!json || !json.ok) {
-        throw new Error(json?.error || "Respon Apps Script gagal");
-      }
-
-      sections.forEach((s) => this.dirtySections.delete(s));
       const now = new Date();
       const stamp = `${getLocalISODate(now)} ${secondsToHMS(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds())}`;
       this.data.gsheetConfig.lastSyncAt = stamp;
       this.data.gsheetConfig.lastSyncStatus = "ok";
-      this.data.gsheetConfig.lastSyncMessage = `✓ Tercatat 2-Arah ke Google Sheet (${sections.length} modul)`;
+      this.data.gsheetConfig.lastSyncMessage = `☁️ Tersimpan Otomatis di Cloud (${stamp.slice(11)})`;
       this.save();
 
       if (typeof this.onSyncStateChange === "function") {
         this.onSyncStateChange("ok", this.data.gsheetConfig.lastSyncMessage);
       }
-      return json;
+      return savedRow;
     } catch (err) {
       if (typeof this.onSyncStateChange === "function") {
-        this.onSyncStateChange("warn", `Gagal push 2-arah: ${err.message}`);
+        this.onSyncStateChange("warn", `Cloud save tertunda: ${err.message}`);
       }
-      if (forceAll) throw err;
+      if (isManual) throw err;
       return null;
     } finally {
-      this.twoWayPushInFlight = false;
-      if (this.dirtySections.size > 0 && cfg.appsScriptUrl) {
-        this.scheduleTwoWaySheetPush();
-      }
+      this.cloudPushInFlight = false;
     }
   },
 
-  async syncFromGoogleSheet(overrideCfg = null) {
+  async pullStateFromSupabaseCloud() {
+    if (!SupabasePhotoClient.isReady() || this.hasPendingCloudPush) return false;
+    try {
+      const jwt = await SupabasePhotoClient.getValidAccessToken(false);
+      const res = await fetch(
+        `${SupabasePhotoClient.config.url}/rest/v1/supawps_cloud_sections?section=eq.dashboard_state&select=payload,sheet_hash,updated_at`,
+        {
+          headers: {
+            apikey: SupabasePhotoClient.config.publishableKey,
+            Authorization: `Bearer ${jwt}`
+          },
+          cache: "no-store"
+        }
+      );
+      if (!res.ok) return false;
+      const rows = await res.json();
+      if (!Array.isArray(rows) || rows.length === 0) return false;
+      const row = rows[0];
+      if (row.sheet_hash && !this.knownSheetHash) {
+        this.knownSheetHash = row.sheet_hash;
+      }
+      if (row.updated_at && row.updated_at !== this.lastCloudUpdatedAt && row.payload && typeof row.payload === "object") {
+        const localUrl = this.data?.gsheetConfig?.spreadsheetUrl;
+        const localId = this.data?.gsheetConfig?.spreadsheetId;
+        this.data = this.normalizeAll({
+          ...row.payload,
+          gsheetConfig: {
+            ...(row.payload.gsheetConfig || {}),
+            spreadsheetId: row.payload.gsheetConfig?.spreadsheetId || localId || DEFAULT_GSHEET_ID,
+            spreadsheetUrl: row.payload.gsheetConfig?.spreadsheetUrl || localUrl || DEFAULT_GSHEET_URL
+          }
+        });
+        this.lastCloudUpdatedAt = row.updated_at;
+        if (row.sheet_hash) this.knownSheetHash = row.sheet_hash;
+        this.save();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async fetchTabsViaSupabaseEdge(spreadsheetId, tabNames) {
+    if (!SupabasePhotoClient.isReady()) return null;
+    const jwt = await SupabasePhotoClient.getValidAccessToken(false);
+    const res = await fetch(`${SupabasePhotoClient.config.url}/functions/v1/sheet-sync`, {
+      method: "POST",
+      headers: {
+        apikey: SupabasePhotoClient.config.publishableKey,
+        Authorization: `Bearer ${jwt}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ spreadsheetId, tabs: tabNames })
+    });
+    if (!res.ok) {
+      throw new Error(`Edge sync HTTP ${res.status}`);
+    }
+    return res.json();
+  },
+
+  async syncFromGoogleSheet(overrideCfg = null, opts = {}) {
+    const forceSheetPull = Boolean(opts && opts.forceSheetPull);
     const cfg = normalizeGSheetConfig({
       ...(this.data.gsheetConfig || DEFAULT_GSHEET_CONFIG),
       ...(overrideCfg || {})
     });
     this.data.gsheetConfig = cfg;
 
-    if (!cfg.spreadsheetId && !cfg.appsScriptUrl) {
+    // 1. Flush any pending Admin edits to Supabase Cloud first
+    if (this.hasPendingCloudPush && VaultSecurity.role === "admin") {
+      await this.pushStateToSupabaseCloud(false);
+    }
+
+    // 2. Pull latest Cloud DB snapshot (syncs Admin website edits to TV & other devices!)
+    const cloudUpdated = await this.pullStateFromSupabaseCloud();
+
+    if (!cfg.spreadsheetId) {
+      if (cloudUpdated) return this.data.gsheetConfig;
       throw new Error("Masukkan URL atau ID Google Spreadsheet terlebih dahulu.");
     }
 
-    // Flush any pending 2-way writes first if Apps Script is active
-    if (cfg.appsScriptUrl && this.dirtySections.size > 0 && VaultSecurity.role === "admin") {
-      await this.pushSectionsToGoogleSheet(false);
+    // 3. Check Google Sheet via server-side Supabase Edge Function (zero Apps Script, zero CORS errors!)
+    const requestedTabs = [];
+    if (cfg.syncEmployees) requestedTabs.push(cfg.sheetTabEmployees);
+    if (cfg.syncActivities) requestedTabs.push(cfg.sheetTabActivities);
+    if (cfg.syncLeadership) requestedTabs.push(cfg.sheetTabLeadership);
+    if (cfg.syncAttendance) requestedTabs.push(cfg.sheetTabAttendance);
+    if (cfg.syncReports) requestedTabs.push(cfg.sheetTabReports);
+    if (cfg.syncGraph) requestedTabs.push(cfg.sheetTabGraph);
+
+    let tabsMap = null;
+    let incomingSheetHash = "";
+
+    try {
+      const edgeResp = await this.fetchTabsViaSupabaseEdge(cfg.spreadsheetId, requestedTabs);
+      if (edgeResp && edgeResp.ok && edgeResp.tabs) {
+        tabsMap = edgeResp.tabs;
+        incomingSheetHash = edgeResp.sheetHash || "";
+      } else if (edgeResp && edgeResp.code === "SHEET_NOT_SHARED") {
+        if (forceSheetPull) throw new Error(edgeResp.error);
+        return this.data.gsheetConfig;
+      }
+    } catch (edgeErr) {
+      if (forceSheetPull && String(edgeErr.message || "").includes("Siapa saja")) {
+        throw edgeErr;
+      }
+      // Fallback to direct GViz JSONP if Edge Function is unreachable
+      tabsMap = {};
+      await Promise.all(
+        requestedTabs.map(async (tName) => {
+          try {
+            tabsMap[tName] = await fetchGoogleSheetTabRows(cfg.spreadsheetId, tName);
+          } catch (e) {
+            // skip unavailable tab
+          }
+        })
+      );
+      incomingSheetHash = `gviz-${JSON.stringify(tabsMap).length}`;
     }
+
+    const sheetChanged = Boolean(
+      tabsMap &&
+      Object.keys(tabsMap).length > 0 &&
+      (forceSheetPull || !this.knownSheetHash || incomingSheetHash !== this.knownSheetHash)
+    );
 
     const syncedParts = [];
 
-    const applyTabRows = (sec, rows) => {
-      if (this.dirtySections.has(sec)) return; // Protect unsent local edits!
-      if (sec === "employees" && Array.isArray(rows) && rows.length >= 2) {
-        const parsedEmps = parseSheetEmployeesRows(rows, this.data.employees);
-        if (parsedEmps.length > 0) {
-          this.data.employees = parsedEmps;
-          const chief = parsedEmps.find((e) => e.kategori === "pimpinan");
-          if (chief) {
-            this.data.pimpinanProfile.employeeId = chief.id;
-            this.data.pimpinanProfile.name = chief.nama;
-            this.data.pimpinanProfile.nip = chief.nip;
-            this.data.pimpinanProfile.role = chief.unit ? `${chief.jabatan} • ${chief.unit}` : chief.jabatan;
-            this.data.pimpinanProfile.photo = chief.foto || this.data.pimpinanProfile.photo;
+    if (sheetChanged) {
+      const applyTabRows = (sec, rows) => {
+        if (!Array.isArray(rows) || rows.length === 0) return;
+        if (sec === "employees" && rows.length >= 2) {
+          const parsedEmps = parseSheetEmployeesRows(rows, this.data.employees);
+          if (parsedEmps.length > 0) {
+            this.data.employees = parsedEmps;
+            const chief = parsedEmps.find((e) => e.kategori === "pimpinan");
+            if (chief) {
+              this.data.pimpinanProfile.employeeId = chief.id;
+              this.data.pimpinanProfile.name = chief.nama;
+              this.data.pimpinanProfile.nip = chief.nip;
+              this.data.pimpinanProfile.role = chief.unit ? `${chief.jabatan} • ${chief.unit}` : chief.jabatan;
+              this.data.pimpinanProfile.photo = chief.foto || this.data.pimpinanProfile.photo;
+            }
+            syncedParts.push(`${parsedEmps.length} Pegawai`);
           }
-          syncedParts.push(`${parsedEmps.length} Pegawai`);
+        } else if (sec === "activities") {
+          this.data.activities = parseSheetActivitiesRows(rows, this.data.employees, this.data.activities);
+          syncedParts.push(`${this.data.activities.length} Agenda`);
+        } else if (sec === "leadership") {
+          this.data.leadershipAgenda = parseSheetLeadershipRows(rows, this.data.employees, this.data.leadershipAgenda);
+          syncedParts.push(`${this.data.leadershipAgenda.length} Pimpinan`);
+        } else if (sec === "attendance") {
+          const att = parseSheetAttendanceRows(rows, this.data.employees);
+          if (att) {
+            this.data.attendanceSummary = att.attendanceSummary;
+            this.data.extraAttendance = att.extraAttendance;
+            if (att.chiefStatus) this.data.pimpinanProfile.status = att.chiefStatus;
+            syncedParts.push("Kehadiran");
+          }
+        } else if (sec === "reports" && rows.length >= 2) {
+          const parsedReps = parseSheetReportsRows(rows, this.data.employees, this.data.reports);
+          if (parsedReps.length > 0) {
+            this.data.reports = parsedReps;
+            syncedParts.push(`${parsedReps.length} Rapat`);
+          }
+        } else if (sec === "graph" && rows.length >= 2) {
+          const g = parseSheetGraphRows(rows);
+          if (g && (g.links.length > 0 || g.themes.length > 0)) {
+            if (g.links.length > 0) this.data.links = g.links;
+            if (g.themes.length > 0) this.data.themes = g.themes;
+            syncedParts.push(`${this.data.links.length} Relasi`);
+          }
         }
-      } else if (sec === "activities" && Array.isArray(rows)) {
-        this.data.activities = parseSheetActivitiesRows(rows, this.data.employees, this.data.activities);
-        syncedParts.push(`${this.data.activities.length} Agenda`);
-      } else if (sec === "leadership" && Array.isArray(rows)) {
-        this.data.leadershipAgenda = parseSheetLeadershipRows(rows, this.data.employees, this.data.leadershipAgenda);
-        syncedParts.push(`${this.data.leadershipAgenda.length} Pimpinan`);
-      } else if (sec === "attendance" && Array.isArray(rows)) {
-        const att = parseSheetAttendanceRows(rows, this.data.employees);
-        if (att) {
-          this.data.attendanceSummary = att.attendanceSummary;
-          this.data.extraAttendance = att.extraAttendance;
-          if (att.chiefStatus) this.data.pimpinanProfile.status = att.chiefStatus;
-          syncedParts.push("Kehadiran");
-        }
-      } else if (sec === "reports" && Array.isArray(rows) && rows.length >= 2) {
-        const parsedReps = parseSheetReportsRows(rows, this.data.employees, this.data.reports);
-        if (parsedReps.length > 0) {
-          this.data.reports = parsedReps;
-          syncedParts.push(`${parsedReps.length} Rapat`);
-        }
-      } else if (sec === "graph" && Array.isArray(rows) && rows.length >= 2) {
-        const g = parseSheetGraphRows(rows);
-        if (g && (g.links.length > 0 || g.themes.length > 0)) {
-          if (g.links.length > 0) this.data.links = g.links;
-          if (g.themes.length > 0) this.data.themes = g.themes;
-          syncedParts.push(`${this.data.links.length} Relasi`);
-        }
-      }
-    };
+      };
 
-    if (cfg.appsScriptUrl) {
-      const sep = cfg.appsScriptUrl.includes("?") ? "&" : "?";
-      const readKeyParam = cfg.appsScriptReadToken ? `key=${encodeURIComponent(cfg.appsScriptReadToken)}&` : "";
-      const res = await fetch(`${cfg.appsScriptUrl}${sep}${readKeyParam}_ts=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`Apps Script HTTP ${res.status}`);
-      const payload = await res.json();
-      if (payload && payload.error) throw new Error(payload.error);
-      if (cfg.syncEmployees && payload.employees) applyTabRows("employees", payload.employees);
-      if (cfg.syncActivities && payload.activities) applyTabRows("activities", payload.activities);
-      if (cfg.syncLeadership && payload.leadership) applyTabRows("leadership", payload.leadership);
-      if (cfg.syncAttendance && payload.attendance) applyTabRows("attendance", payload.attendance);
-      if (cfg.syncReports && payload.reports) applyTabRows("reports", payload.reports);
-      if (cfg.syncGraph && payload.graph) applyTabRows("graph", payload.graph);
-    } else {
-      // Load employees first so subsequent parsers resolve the latest employee roster
-      if (cfg.syncEmployees) {
-        try {
-          const empRows = await fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabEmployees);
-          applyTabRows("employees", empRows);
-        } catch (e) {
-          // Optional tab fallback
+      if (cfg.syncEmployees) applyTabRows("employees", tabsMap[cfg.sheetTabEmployees]);
+      if (cfg.syncActivities) applyTabRows("activities", tabsMap[cfg.sheetTabActivities]);
+      if (cfg.syncLeadership) applyTabRows("leadership", tabsMap[cfg.sheetTabLeadership]);
+      if (cfg.syncAttendance) applyTabRows("attendance", tabsMap[cfg.sheetTabAttendance]);
+      if (cfg.syncReports) applyTabRows("reports", tabsMap[cfg.sheetTabReports]);
+      if (cfg.syncGraph) applyTabRows("graph", tabsMap[cfg.sheetTabGraph]);
+
+      (this.data.reports || []).forEach((rep) => {
+        if (rep.agendaRef) {
+          this._bindReportToWebsiteAgenda(rep.id, rep.agendaRef);
         }
+      });
+
+      this.knownSheetHash = incomingSheetHash;
+      if (VaultSecurity.role === "admin") {
+        await this.pushStateToSupabaseCloud(false);
       }
-      const jobs = [];
-      if (cfg.syncActivities) {
-        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabActivities).then((r) => applyTabRows("activities", r)));
-      }
-      if (cfg.syncLeadership) {
-        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabLeadership).then((r) => applyTabRows("leadership", r)));
-      }
-      if (cfg.syncAttendance) {
-        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabAttendance).then((r) => applyTabRows("attendance", r)));
-      }
-      if (cfg.syncReports) {
-        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabReports).then((r) => applyTabRows("reports", r)).catch(() => {}));
-      }
-      if (cfg.syncGraph) {
-        jobs.push(fetchGoogleSheetTabRows(cfg.spreadsheetId, cfg.sheetTabGraph).then((r) => applyTabRows("graph", r)).catch(() => {}));
-      }
-      await Promise.all(jobs);
     }
-
-    (this.data.reports || []).forEach((rep) => {
-      if (rep.agendaRef) {
-        this._bindReportToWebsiteAgenda(rep.id, rep.agendaRef);
-      }
-    });
 
     const now = new Date();
     const stamp = `${getLocalISODate(now)} ${secondsToHMS(now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds())}`;
     this.data.gsheetConfig.lastSyncAt = stamp;
     this.data.gsheetConfig.lastSyncStatus = "ok";
-    this.data.gsheetConfig.lastSyncMessage = `Tersinkron (${syncedParts.join(" • ")})`;
+    this.data.gsheetConfig.lastSyncMessage = sheetChanged
+      ? `✓ Sinkron Google Sheet (${syncedParts.join(" • ")})`
+      : cloudUpdated
+      ? `☁️ Sinkron Cloud Terbaru (${stamp.slice(11)})`
+      : `✓ Auto-Sync Cloud & Sheet Aktif (${stamp.slice(11)})`;
     this.save();
     return this.data.gsheetConfig;
   }
