@@ -2316,6 +2316,17 @@ function initAdminFormBindings() {
     else MandorDB.addActivity(payload);
 
     closeModal("modal-activity");
+    // If user entered an agenda for a date other than today while viewing "Hari", switch to "Minggu" (same week) or "Bulan" so they immediately see it
+    const now = new Date();
+    const todayISO = getLocalISODate(now);
+    if (dateISO !== todayISO && currentView === "hari") {
+      const mondayOffset = (now.getDay() + 6) % 7;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset);
+      const weekIsos = Array.from({ length: 7 }, (_, i) =>
+        getLocalISODate(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i))
+      );
+      currentView = weekIsos.includes(dateISO) ? "minggu" : "bulan";
+    }
     renderAll();
   });
 
@@ -2755,6 +2766,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   window.addEventListener("storage", async (e) => {
     if (e.key === DB_STORAGE_KEY && VaultSecurity.unlocked) {
+      if (isAdminMode() && (MandorDB.hasPendingCloudPush || MandorDB.cloudPushInFlight || Date.now() - MandorDB.lastLocalMutationAt < 4000)) {
+        return;
+      }
       await MandorDB.reloadFromStorage();
       renderAll();
     }
