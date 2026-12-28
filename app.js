@@ -1200,10 +1200,12 @@ function renderTodayFeed(todayISO, nowSec) {
   }
 
   if (todayItems.length === 0) {
+    const otherDatesCount = MandorDB.data.activities.length;
     feed.innerHTML = `
-      <div class="border-2 border-dashed border-slate-200 rounded-xl p-5 text-center my-auto">
-        <p class="text-xs font-semibold text-slate-400">Belum ada agenda untuk hari ini.</p>
-        ${admin ? `<button onclick="openActivityModal(null, '${todayISO}', 'Agenda Hari Ini')" class="mt-2 text-xs font-extrabold text-[#152852] hover:underline">+ Tambah Agenda Baru</button>` : ""}
+      <div class="border-2 border-dashed border-slate-200 rounded-xl p-5 text-center my-auto space-y-1.5">
+        <p class="text-xs font-semibold text-slate-400">Belum ada agenda untuk hari ini (${escapeHTML(todayISO)}).</p>
+        ${otherDatesCount > 0 ? `<p class="text-[11px] font-bold text-[#1E3A8A]">📊 Tersinkron ${otherDatesCount} kegiatan pada tanggal lain (cek menu Bulan / Minggu).</p>` : ""}
+        ${admin ? `<button onclick="openActivityModal(null, '${todayISO}', 'Agenda Hari Ini')" class="mt-1 inline-block text-xs font-extrabold text-[#152852] hover:underline">+ Tambah Agenda Hari Ini</button>` : ""}
       </div>
     `;
     return;
@@ -2483,12 +2485,12 @@ function readGSheetModalDraftConfig() {
     syncReports: Boolean(document.getElementById("gsheet-chk-reports")?.checked),
     syncGraph: Boolean(document.getElementById("gsheet-chk-graph")?.checked),
     autoSync: document.getElementById("gsheet-autosync-select")?.value === "on",
-    intervalSeconds: parseInt(document.getElementById("gsheet-interval-select")?.value || "60", 10) || 60,
-    appsScriptUrl: document.getElementById("gsheet-apps-script-input")?.value.trim() || ""
+    intervalSeconds: parseInt(document.getElementById("gsheet-interval-select")?.value || "30", 10) || 30,
+    appsScriptUrl: ""
   };
 }
 
-async function runGoogleSheetSyncCycle(isManual = false, draftOverride = null) {
+async function runGoogleSheetSyncCycle(isManual = false, draftOverride = null, forceSheetPull = false) {
   if (gsheetSyncInFlight) return;
   gsheetSyncInFlight = true;
   const syncBtn = document.getElementById("btn-gsheet-sync-now");
@@ -2498,7 +2500,7 @@ async function runGoogleSheetSyncCycle(isManual = false, draftOverride = null) {
     syncBtn.textContent = "⏳ Menyinkronkan...";
   }
   try {
-    await MandorDB.syncFromGoogleSheet(draftOverride);
+    await MandorDB.syncFromGoogleSheet(draftOverride, { forceSheetPull });
     refreshGSheetModalUI();
     renderAll();
   } catch (err) {
@@ -2550,16 +2552,18 @@ function initGSheetModalBindings() {
     }
   });
 
-  document.getElementById("btn-copy-apps-script")?.addEventListener("click", async (e) => {
-    const code = buildTwoWayAppsScriptCode();
+  document.getElementById("btn-gsheet-force-pull")?.addEventListener("click", async (e) => {
+    const draft = readGSheetModalDraftConfig();
+    MandorDB.updateGSheetConfig(draft);
+    const btn = e.currentTarget;
+    const prev = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ Menarik 6 Tab...";
     try {
-      await navigator.clipboard.writeText(code);
-      const btn = e.currentTarget;
-      const prev = btn.textContent;
-      btn.textContent = "✓ Kode 2-Arah Tersalin!";
-      setTimeout(() => { btn.textContent = prev; }, 2000);
-    } catch (err) {
-      alert(code);
+      await runGoogleSheetSyncCycle(true, draft, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
     }
   });
 
@@ -2570,9 +2574,9 @@ function initGSheetModalBindings() {
     const statusTxt = document.getElementById("gsheet-status-text");
     const prev = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "⏳ Mendorong 6 Tab...";
+    btn.textContent = "⏳ Menyimpan ke Cloud...";
     try {
-      await MandorDB.pushSectionsToGoogleSheet(true);
+      await MandorDB.pushStateToSupabaseCloud(true);
       refreshGSheetModalUI();
     } catch (err) {
       if (statusTxt) statusTxt.textContent = `Catatan: ${err.message}`;
